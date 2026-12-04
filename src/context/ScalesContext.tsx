@@ -5,7 +5,9 @@ import {
   DohnanyiExercise, DohnanyiItem, ALL_DOHNANYI_ITEMS, ALL_DOHNANYI_COMBINATIONS,
   HanonExercise, HanonItem, ALL_HANON_ITEMS, ALL_HANON_COMBINATIONS,
   PRACTICE_GRADES, getGradeRequirements, parseScalePermutationId,
-  ARPEGGIO_TYPES
+  ARPEGGIO_TYPES,
+  REVIEW_INTERVALS, getNextReviewDate, isReviewDue, getDaysOverdue,
+  UserElective, getElectives
 } from '@/lib/scales';
 import { useSupabaseSession } from '@/hooks/use-supabase-session';
 import { supabase } from '@/integrations/supabase/client';
@@ -35,6 +37,13 @@ export interface ScaleMasteryEntry {
 export interface ExerciseMasteryEntry {
   exercise_id: string;
   highest_mastered_bpm: number;
+}
+
+export interface ReviewScheduleEntry {
+  scale_permutation_id: string;
+  interval_index: number;
+  next_review_date: string;
+  last_reviewed_at: string | null;
 }
 
 export interface PracticeLogItem {
@@ -76,6 +85,9 @@ export type NextFocus =
       nextBPMGoal: number;
       grade: number;
       description: string;
+      recentlyPracticed: boolean;
+      plateau: boolean;
+      plateauMessage?: string;
     }
   | {
       type: 'dohnanyi';
@@ -86,6 +98,9 @@ export type NextFocus =
       nextBPMGoal: number;
       grade: number;
       description: string;
+      recentlyPracticed: boolean;
+      plateau: boolean;
+      plateauMessage?: string;
     }
   | {
       type: 'hanon';
@@ -96,6 +111,19 @@ export type NextFocus =
       nextBPMGoal: number;
       grade: number;
       description: string;
+      recentlyPracticed: boolean;
+      plateau: boolean;
+      plateauMessage?: string;
+    }
+  | {
+      type: 'review';
+      scaleItem: ScaleItem;
+      scalePermutationId: string;
+      daysOverdue: number;
+      nextReviewDate: Date;
+      originalRequiredBPM: number;
+      currentHighestBPM: number;
+      description: string;
     }
   | null;
 
@@ -104,6 +132,7 @@ interface ScalesContextType {
   progressMap: Record<string, ScaleStatus>;
   scaleMasteryBPMMap: Record<string, number>;
   exerciseMasteryBPMMap: Record<string, number>;
+  reviewScheduleMap: Record<string, ReviewScheduleEntry>;
   log: PracticeLogEntry[];
   streak: PracticeStreak;
   isLoading: boolean;
@@ -111,6 +140,7 @@ interface ScalesContextType {
   updatePracticeStatus: (practiceId: string, status: ScaleStatus) => Promise<boolean>;
   updateScaleMasteryBPM: (scalePermutationId: string, newBPM: number) => void;
   updateExerciseMasteryBPM: (exerciseId: string, newBPM: number) => void;
+  markReviewed: (scalePermutationId: string) => Promise<void>;
   addLogEntry: (entry: Omit<PracticeLogEntry, 'id' | 'timestamp'>) => void;
   allScales: ScaleItem[];
   allDohnanyi: DohnanyiItem[];
@@ -121,6 +151,9 @@ interface ScalesContextType {
   clearExerciseMastery: () => Promise<void>;
   clearScaleMastery: () => Promise<void>;
   clearAllLogs: () => Promise<void>;
+  electives: UserElective[];
+  saveElective: (elective: UserElective) => void;
+  deleteElective: (id: string) => void;
 }
 
 const ScalesContext = createContext<ScalesContextType | undefined>(undefined);
@@ -137,8 +170,10 @@ export const ScalesProvider: React.FC<React.PropsWithChildren> = ({ children }) 
   const [progressMap, setProgressMap] = useState<Record<string, ScaleStatus>>({});
   const [scaleMasteryBPMMap, setScaleMasteryBPMMap] = useState<Record<string, number>>({});
   const [exerciseMasteryBPMMap, setExerciseMasteryBPMMap] = useState<Record<string, number>>({});
+  const [reviewScheduleMap, setReviewScheduleMap] = useState<Record<string, ReviewScheduleEntry>>({});
   const [log, setLog] = useState<PracticeLogEntry[]>([]);
   const [streak, setStreak] = useState<PracticeStreak>({ current_streak: 0, longest_streak: 0, last_practice_date: '' });
+  const [electives, setElectives] = useState<UserElective[]>([]);
   const [isDataLoading, setIsDataLoading] = useState(true);
 
   const isLoading = isSessionLoading || isDataLoading;
@@ -232,6 +267,31 @@ export const ScalesProvider: React.FC<React.PropsWithChildren> = ({ children }) 
       } else if (streakData) {
         setStreak(streakData as PracticeStreak);
       }
+
+      // Load review schedule
+      const { data: reviewScheduleData, error: reviewScheduleError } = await supabase
+        .from('scale_review_schedule')
+        .select('scale_permutation_id, interval_index, next_review_date, last_reviewed_at')
+        .eq('user_id', id);
+
+      if (reviewScheduleError) {
+        // Table may not exist yet; degrade silently
+        const missingTable =
+          reviewScheduleError.code === 'PGRST205' ||
+          reviewScheduleError.code === '42P01' ||
+          (reviewScheduleError as { status?: number }).status === 404 ||
+          /does not exist/i.test(reviewScheduleError.message || '');
+        if (!missingTable) {
+          showError("Failed to load review schedule.");
+          ok = false;
+        }
+      } else if (reviewScheduleData) {
+        const reviewMap = reviewScheduleData.reduce((acc, item) => {
+          acc[item.scale_permutation_id] = item as ReviewScheduleEntry;
+          return acc;
+        }, {} as Record<string, ReviewScheduleEntry>);
+        setReviewScheduleMap(reviewMap);
+      }
     } catch (error) {
       console.error('Failed to load practice data', error);
       showError("Failed to load practice data.");
@@ -243,19 +303,36 @@ export const ScalesProvider: React.FC<React.PropsWithChildren> = ({ children }) 
     return ok;
   }, []);
 
+  const loadElectives = useCallback(() => {
+    setElectives(getElectives());
+  }, []);
+
+  const saveElective = useCallback((elective: UserElective) => {
+    saveElective(elective);
+    loadElectives();
+  }, [loadElectives]);
+
+  const deleteElective = useCallback((id: string) => {
+    deleteElective(id);
+    loadElectives();
+  }, [loadElectives]);
+
   useEffect(() => {
     if (userId) {
       setIsDataLoading(true);
       void fetchData(userId);
+      loadElectives();
     } else if (!isSessionLoading) {
       setProgressMap({});
       setScaleMasteryBPMMap({});
       setExerciseMasteryBPMMap({});
+      setReviewScheduleMap({});
       setLog([]);
       setStreak({ current_streak: 0, longest_streak: 0, last_practice_date: '' });
+      setElectives([]);
       setIsDataLoading(false);
     }
-  }, [userId, isSessionLoading, fetchData]);
+  }, [userId, isSessionLoading, fetchData, loadElectives]);
 
   const refetchData = useCallback(async () => {
     if (!userId) {
@@ -263,8 +340,9 @@ export const ScalesProvider: React.FC<React.PropsWithChildren> = ({ children }) 
       return;
     }
     const ok = await fetchData(userId);
+    loadElectives();
     if (ok) showSuccess("Practice data refreshed!");
-  }, [userId, fetchData]);
+  }, [userId, fetchData, loadElectives]);
 
   const clearExerciseMastery = useCallback(async () => {
     if (!userId) return;
@@ -307,9 +385,13 @@ export const ScalesProvider: React.FC<React.PropsWithChildren> = ({ children }) 
   const nextFocus: NextFocus = useMemo(() => {
     if (isSessionLoading || isDataLoading) return null;
     
+    // Merge grade requirements with elective requirements
+    const electiveRequirements = electives.flatMap(e => e.requirements);
+    
     const nextGrade = PRACTICE_GRADES.find(grade => {
         const requirements = getGradeRequirements(grade.id);
-        return requirements.some(req => {
+        const allRequirements = [...requirements, ...electiveRequirements];
+        return allRequirements.some(req => {
             const id = req.type === 'scale' ? req.scalePermutationId : req.exerciseId;
             if (progressMap[id] === 'stasis') return false;
             if (req.type === 'scale') {
@@ -322,11 +404,169 @@ export const ScalesProvider: React.FC<React.PropsWithChildren> = ({ children }) 
 
     if (!nextGrade) return null;
     
-    const requirements = getGradeRequirements(nextGrade.id);
+    const gradeRequirements = getGradeRequirements(nextGrade.id);
+    const requirements = [...gradeRequirements, ...electiveRequirements];
+    
+    // --- Recency Analysis: find permutations practiced in last 3 sessions ---
+    const recentSessionPermutations = new Set<string>();
+    const recentSessions = log.slice(0, 3); // last 3 log entries
+    for (const session of recentSessions) {
+      for (const item of session.itemsPracticed) {
+        if (item.type === 'scale' && item.scalePermutationId) {
+          recentSessionPermutations.add(item.scalePermutationId);
+        } else if (item.type === 'dohnanyi' && item.dohnanyiName) {
+          recentSessionPermutations.add(`Dohnanyi-${item.dohnanyiName}-${item.bpmTarget}BPM`);
+        } else if (item.type === 'hanon' && item.hanonName) {
+          recentSessionPermutations.add(`Hanon-${item.hanonName}-${item.hanonBpmTarget}BPM`);
+        }
+      }
+    }
+    
+    // --- Plateau Detection: check last 30 days for stagnation ---
+    const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
+    const plateauCache = new Map<string, { plateau: boolean; message?: string }>();
+    
+    const checkPlateau = (id: string, type: 'scale' | 'dohnanyi' | 'hanon'): { plateau: boolean; message?: string } => {
+      if (plateauCache.has(id)) return plateauCache.get(id)!;
+      
+      // Gather all practice sessions for this permutation in last 30 days
+      const relevantEntries = log
+        .filter(e => e.timestamp >= thirtyDaysAgo)
+        .filter(e => e.itemsPracticed.some(item => {
+          if (type === 'scale') return item.scalePermutationId === id;
+          if (type === 'dohnanyi') return `Dohnanyi-${item.dohnanyiName}-${item.bpmTarget}BPM` === id;
+          if (type === 'hanon') return `Hanon-${item.hanonName}-${item.hanonBpmTarget}BPM` === id;
+          return false;
+        }))
+        .sort((a, b) => a.timestamp - b.timestamp); // chronological
+      
+      if (relevantEntries.length < 8) {
+        const result = { plateau: false };
+        plateauCache.set(id, result);
+        return result;
+      }
+      
+      // Extract BPMs from those sessions
+      const bpms: number[] = [];
+      for (const entry of relevantEntries) {
+        for (const item of entry.itemsPracticed) {
+          let bpm: number | undefined;
+          if (type === 'scale' && item.scalePermutationId === id) bpm = item.practicedBPM;
+          if (type === 'dohnanyi' && `Dohnanyi-${item.dohnanyiName}-${item.bpmTarget}BPM` === id) bpm = item.bpmTarget;
+          if (type === 'hanon' && `Hanon-${item.hanonName}-${item.hanonBpmTarget}BPM` === id) bpm = item.hanonBpmTarget;
+          if (bpm && bpm > 0) bpms.push(bpm);
+        }
+      }
+      
+      if (bpms.length < 8) {
+        const result = { plateau: false };
+        plateauCache.set(id, result);
+        return result;
+      }
+      
+      const firstBPM = bpms[0];
+      const lastBPM = bpms[bpms.length - 1];
+      const improvement = lastBPM - firstBPM;
+      
+      let result: { plateau: boolean; message?: string };
+      if (improvement < 3) {
+        result = { 
+          plateau: true, 
+          message: `Plateau detected: ${bpms.length} sessions in 30 days, only +${improvement} BPM improvement. Try different articulation, rhythm, or hand config.` 
+        };
+      } else {
+        result = { plateau: false };
+      }
+      plateauCache.set(id, result);
+      return result;
+    };
+    
+    // --- REVIEW SYSTEM: Check for overdue reviews (highest priority) ---
+    // Find the best review candidate across all mastered scale permutations.
+    const reviewCandidates: Array<{
+      scaleItem: ScaleItem;
+      scalePermutationId: string;
+      daysOverdue: number;
+      nextReviewDate: Date;
+      originalRequiredBPM: number;
+      currentHighestBPM: number;
+      description: string;
+    }> = [];
+    
+    // Check all mastered scale permutations for review due dates
+    for (const [scalePermutationId, highestBPM] of Object.entries(scaleMasteryBPMMap)) {
+      // Find the requirement for this permutation to get the required BPM
+      const req = requirements.find(r => r.type === 'scale' && r.scalePermutationId === scalePermutationId);
+      if (!req) continue; // Not in current grade requirements
+      
+      const requiredBPM = req.requiredBPM;
+      // Only consider for review if mastered (BPM >= requiredBPM)
+      if (highestBPM < requiredBPM) continue;
+      
+      // Check if in stasis
+      if (progressMap[scalePermutationId] === 'stasis') continue;
+      
+      const reviewEntry = reviewScheduleMap[scalePermutationId];
+      if (!reviewEntry) {
+        // First time mastered - schedule initial review at interval 0 (3 days)
+        const now = new Date();
+        const nextReviewDate = getNextReviewDate(now, 0);
+        reviewCandidates.push({
+          scaleItem: ALL_SCALE_ITEMS.find(s => {
+            const parsed = parseScalePermutationId(scalePermutationId);
+            return parsed && s.id === parsed.scaleId;
+          })!,
+          scalePermutationId,
+          daysOverdue: 0,
+          nextReviewDate,
+          originalRequiredBPM: requiredBPM,
+          currentHighestBPM: highestBPM,
+          description: `Review: ${req.description}`,
+        });
+        continue;
+      }
+      
+      const lastReviewed = reviewEntry.last_reviewed_at ? new Date(reviewEntry.last_reviewed_at) : new Date(reviewEntry.next_review_date);
+      const intervalIndex = reviewEntry.interval_index;
+      
+      if (isReviewDue(lastReviewed, intervalIndex)) {
+        const daysOverdue = getDaysOverdue(lastReviewed, intervalIndex);
+        const nextReviewDate = new Date(reviewEntry.next_review_date);
+        
+        const parsed = parseScalePermutationId(scalePermutationId);
+        const scaleItem = parsed ? ALL_SCALE_ITEMS.find(s => s.id === parsed.scaleId) : undefined;
+        if (scaleItem) {
+          reviewCandidates.push({
+            scaleItem,
+            scalePermutationId,
+            daysOverdue,
+            nextReviewDate,
+            originalRequiredBPM: requiredBPM,
+            currentHighestBPM: highestBPM,
+            description: `Review: ${req.description}`,
+          });
+        }
+      }
+    }
+    
+    // Sort review candidates by most overdue first
+    if (reviewCandidates.length > 0) {
+      reviewCandidates.sort((a, b) => b.daysOverdue - a.daysOverdue);
+      const topReview = reviewCandidates[0];
+      return {
+        type: 'review',
+        scaleItem: topReview.scaleItem,
+        scalePermutationId: topReview.scalePermutationId,
+        daysOverdue: topReview.daysOverdue,
+        nextReviewDate: topReview.nextReviewDate,
+        originalRequiredBPM: topReview.originalRequiredBPM,
+        currentHighestBPM: topReview.currentHighestBPM,
+        description: topReview.description,
+      };
+    }
     
     // --- Technique Balance Assessment ---
-    // We calculate completion for each category within the current grade to find what's "lacking"
-    const categories = ['scale', 'arpeggio', 'dohnanyi', 'hanon'] as const;
+    const categories = ['scale', 'arpeggio', 'dohnanyi', 'hanon', 'elective'] as const;
     const stats = categories.reduce((acc, cat) => {
         acc[cat] = { total: 0, mastered: 0 };
         return acc;
@@ -340,6 +580,12 @@ export const ScalesProvider: React.FC<React.PropsWithChildren> = ({ children }) 
             const scaleItem = ALL_SCALE_ITEMS.find(s => s.id === parsed.scaleId);
             if (!scaleItem) return;
             category = (ARPEGGIO_TYPES as readonly string[]).includes(scaleItem.type) ? 'arpeggio' : 'scale';
+        } else if (req.type === 'dohnanyi' || req.type === 'hanon') {
+            // Check if this requirement comes from an elective
+            const isElective = electiveRequirements.some(er => 
+                er.type === req.type && er.exerciseId === req.exerciseId && er.requiredBPM === req.requiredBPM
+            );
+            category = isElective ? 'elective' : req.type;
         } else {
             category = req.type;
         }
@@ -350,18 +596,36 @@ export const ScalesProvider: React.FC<React.PropsWithChildren> = ({ children }) 
     });
 
     // Sort categories by completion percentage (ascending) to prioritize what's lacking
+    // Electives get a priority boost (user explicitly chose them) - sort them first if not complete
     const balancedCategoryPriority = categories
         .filter(cat => stats[cat].total > 0)
         .sort((a, b) => {
             const completionA = stats[a].mastered / stats[a].total;
             const completionB = stats[b].mastered / stats[b].total;
+            
+            // Electives get priority boost: if not 100% complete, they come first
+            if (a === 'elective' && completionA < 1 && completionB < 1) return -1;
+            if (b === 'elective' && completionA < 1 && completionB < 1) return 1;
+            
             return completionA - completionB;
         });
 
     for (const category of balancedCategoryPriority) {
         const candidates = requirements.filter(req => {
-            if (category === 'dohnanyi' || category === 'hanon') {
+            if (category === 'elective') {
+                // Elective category includes dohnanyi and hanon from electives
+                if (req.type !== 'dohnanyi' && req.type !== 'hanon') return false;
+                const isElective = electiveRequirements.some(er => 
+                    er.type === req.type && er.exerciseId === req.exerciseId && er.requiredBPM === req.requiredBPM
+                );
+                if (!isElective) return false;
+            } else if (category === 'dohnanyi' || category === 'hanon') {
                 if (req.type !== category) return false;
+                // Exclude elective requirements from regular categories
+                const isElective = electiveRequirements.some(er => 
+                    er.type === req.type && er.exerciseId === req.exerciseId && er.requiredBPM === req.requiredBPM
+                );
+                if (isElective) return false;
             } else {
                 if (req.type !== 'scale') return false;
                 const parsed = parseScalePermutationId(req.scalePermutationId);
@@ -381,13 +645,24 @@ export const ScalesProvider: React.FC<React.PropsWithChildren> = ({ children }) 
 
         if (candidates.length > 0) {
             // Within the lacking category, pick the one closest to mastery to encourage finishing
+            // BUT apply recency penalty: subtract 10 from effective BPM if practiced recently
             const sortedCandidates = candidates.sort((a, b) => {
+                const idA = a.type === 'scale' ? a.scalePermutationId : a.exerciseId;
+                const idB = b.type === 'scale' ? b.scalePermutationId : b.exerciseId;
                 const bpmA = a.type === 'scale' ? (scaleMasteryBPMMap[a.scalePermutationId] || 0) : (exerciseMasteryBPMMap[a.exerciseId] || 0);
                 const bpmB = b.type === 'scale' ? (scaleMasteryBPMMap[b.scalePermutationId] || 0) : (exerciseMasteryBPMMap[b.exerciseId] || 0);
-                return bpmB - bpmA;
+                
+                // Recency penalty: if practiced in last 3 sessions, reduce effective BPM for sorting
+                const effectiveA = recentSessionPermutations.has(idA) ? bpmA - 10 : bpmA;
+                const effectiveB = recentSessionPermutations.has(idB) ? bpmB - 10 : bpmB;
+                
+                return effectiveB - effectiveA;
             });
 
             const selectedRequirement = sortedCandidates[0];
+            const selectedId = selectedRequirement.type === 'scale' ? selectedRequirement.scalePermutationId : selectedRequirement.exerciseId;
+            const recentlyPracticed = recentSessionPermutations.has(selectedId);
+            const plateauInfo = checkPlateau(selectedId, selectedRequirement.type as 'scale' | 'dohnanyi' | 'hanon');
 
             if (selectedRequirement.type === 'scale') {
                 const highestBPM = scaleMasteryBPMMap[selectedRequirement.scalePermutationId] || 0;
@@ -403,6 +678,9 @@ export const ScalesProvider: React.FC<React.PropsWithChildren> = ({ children }) 
                     nextBPMGoal: nextGoalBPM(highestBPM),
                     grade: nextGrade.id,
                     description: selectedRequirement.description,
+                    recentlyPracticed,
+                    plateau: plateauInfo.plateau,
+                    plateauMessage: plateauInfo.message,
                 };
             } else if (selectedRequirement.type === 'dohnanyi') {
                 const item = ALL_DOHNANYI_ITEMS.find(c => c.id === selectedRequirement.exerciseId);
@@ -417,6 +695,9 @@ export const ScalesProvider: React.FC<React.PropsWithChildren> = ({ children }) 
                         nextBPMGoal: nextGoalBPM(highestBPM),
                         grade: nextGrade.id,
                         description: selectedRequirement.description,
+                        recentlyPracticed,
+                        plateau: plateauInfo.plateau,
+                        plateauMessage: plateauInfo.message,
                     };
                 }
             } else {
@@ -432,6 +713,9 @@ export const ScalesProvider: React.FC<React.PropsWithChildren> = ({ children }) 
                         nextBPMGoal: nextGoalBPM(highestBPM),
                         grade: nextGrade.id,
                         description: selectedRequirement.description,
+                        recentlyPracticed,
+                        plateau: plateauInfo.plateau,
+                        plateauMessage: plateauInfo.message,
                     };
                 }
             }
@@ -439,7 +723,7 @@ export const ScalesProvider: React.FC<React.PropsWithChildren> = ({ children }) 
     }
     
     return null;
-  }, [scaleMasteryBPMMap, exerciseMasteryBPMMap, progressMap, isSessionLoading, isDataLoading]);
+  }, [scaleMasteryBPMMap, exerciseMasteryBPMMap, progressMap, log, reviewScheduleMap, electives, isSessionLoading, isDataLoading]);
 
   const updatePracticeStatus = useCallback(async (practiceId: string, status: ScaleStatus): Promise<boolean> => {
     if (!userId) return false;
@@ -486,6 +770,38 @@ export const ScalesProvider: React.FC<React.PropsWithChildren> = ({ children }) 
     }
     setExerciseMasteryBPMMap(prev => ({ ...prev, [exerciseId]: newBPM }));
   }, [userId]);
+
+  const markReviewed = useCallback(async (scalePermutationId: string) => {
+    if (!userId) return;
+    const now = new Date();
+    const currentEntry = reviewScheduleMap[scalePermutationId];
+    const currentIntervalIndex = currentEntry?.interval_index ?? 0;
+    const nextIntervalIndex = Math.min(currentIntervalIndex + 1, REVIEW_INTERVALS.length - 1);
+    const nextReviewDate = getNextReviewDate(now, nextIntervalIndex);
+
+    const { error } = await supabase.from('scale_review_schedule').upsert({
+      user_id: userId,
+      scale_permutation_id: scalePermutationId,
+      interval_index: nextIntervalIndex,
+      next_review_date: nextReviewDate.toISOString(),
+      last_reviewed_at: now.toISOString(),
+    }, { onConflict: 'user_id, scale_permutation_id' });
+
+    if (error) {
+      showError("Failed to mark review as complete.");
+      return;
+    }
+
+    setReviewScheduleMap(prev => ({
+      ...prev,
+      [scalePermutationId]: {
+        scale_permutation_id: scalePermutationId,
+        interval_index: nextIntervalIndex,
+        next_review_date: nextReviewDate.toISOString(),
+        last_reviewed_at: now.toISOString(),
+      },
+    }));
+  }, [userId, reviewScheduleMap]);
 
   const recalculateAndSaveStreak = useCallback(async () => {
     if (!userId) return;
@@ -552,11 +868,12 @@ export const ScalesProvider: React.FC<React.PropsWithChildren> = ({ children }) 
   }, [userId, recalculateAndSaveStreak]);
 
   const contextValue = useMemo(() => ({
-    progressMap, scaleMasteryBPMMap, exerciseMasteryBPMMap, log, streak, isLoading, nextFocus,
-    updatePracticeStatus, updateScaleMasteryBPM, updateExerciseMasteryBPM, addLogEntry,
+    progressMap, scaleMasteryBPMMap, exerciseMasteryBPMMap, reviewScheduleMap, log, streak, isLoading, nextFocus,
+    updatePracticeStatus, updateScaleMasteryBPM, updateExerciseMasteryBPM, markReviewed, addLogEntry,
     allScales: ALL_SCALE_ITEMS, allDohnanyi: ALL_DOHNANYI_ITEMS, allDohnanyiCombinations: ALL_DOHNANYI_COMBINATIONS,
-    allHanon: ALL_HANON_ITEMS, allHanonCombinations: ALL_HANON_COMBINATIONS, refetchData, clearExerciseMastery, clearScaleMastery, clearAllLogs
-  }), [progressMap, scaleMasteryBPMMap, exerciseMasteryBPMMap, log, streak, isLoading, nextFocus, updatePracticeStatus, updateScaleMasteryBPM, updateExerciseMasteryBPM, addLogEntry, refetchData, clearExerciseMastery, clearScaleMastery, clearAllLogs]);
+    allHanon: ALL_HANON_ITEMS, allHanonCombinations: ALL_HANON_COMBINATIONS, refetchData, clearExerciseMastery, clearScaleMastery, clearAllLogs,
+    electives, saveElective, deleteElective
+  }), [progressMap, scaleMasteryBPMMap, exerciseMasteryBPMMap, reviewScheduleMap, log, streak, isLoading, nextFocus, updatePracticeStatus, updateScaleMasteryBPM, updateExerciseMasteryBPM, markReviewed, addLogEntry, refetchData, clearExerciseMastery, clearScaleMastery, clearAllLogs, electives, saveElective, deleteElective]);
 
   return <ScalesContext.Provider value={contextValue}>{children}</ScalesContext.Provider>;
 };

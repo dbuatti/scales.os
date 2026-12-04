@@ -45,6 +45,15 @@ export const HAND_CONFIGURATIONS = [
   "Right hand only",
   "Hands in contrary motion",
   "Hands in similar motion, staggered entry",
+  "Hands together, RH legato / LH staccato",
+  "Hands together, RH staccato / LH legato",
+  "Contrary motion at 3rd",
+  "Contrary motion at 6th",
+  "Contrary motion at 10th",
+  "Hands separately, RH leads 1 beat",
+  "Hands separately, LH leads 1 beat",
+  "Dynamic contrast: RH crescendo / LH diminuendo",
+  "Dynamic contrast: LH crescendo / RH diminuendo",
 ] as const;
 
 export const RHYTHMIC_PERMUTATIONS = [
@@ -53,6 +62,13 @@ export const RHYTHMIC_PERMUTATIONS = [
   "Dotted (short–long)",
   "Grouped 3s",
   "Grouped 5s",
+  "Triplets",
+  "Sextuplets",
+  "Grouped 2+3",
+  "Grouped 3+2",
+  "Accent on 2nd note",
+  "Accent on 3rd note",
+  "Accent on 4th note",
 ] as const;
 
 export const ACCENT_DISTRIBUTIONS = [
@@ -377,3 +393,93 @@ export const generateScaleItems = (): ScaleItem[] => {
 };
 
 export const ALL_SCALE_ITEMS = generateScaleItems();
+
+
+// --- Review System ---
+
+/** Spaced repetition intervals in days */
+export const REVIEW_INTERVALS = [3, 7, 14, 30, 60, 90] as const;
+
+/**
+ * Calculate the next review date based on the last reviewed date and interval index.
+ * @param lastReviewed - The date the item was last reviewed
+ * @param intervalIndex - Index into REVIEW_INTERVALS (0-based)
+ * @returns The next review date
+ */
+export const getNextReviewDate = (lastReviewed: Date, intervalIndex: number): Date => {
+  const clampedIndex = Math.min(Math.max(intervalIndex, 0), REVIEW_INTERVALS.length - 1);
+  const daysToAdd = REVIEW_INTERVALS[clampedIndex];
+  const nextDate = new Date(lastReviewed);
+  nextDate.setDate(nextDate.getDate() + daysToAdd);
+  return nextDate;
+};
+
+/**
+ * Check if a review is due based on the last reviewed date and interval index.
+ * @param lastReviewed - The date the item was last reviewed
+ * @param intervalIndex - Index into REVIEW_INTERVALS (0-based)
+ * @returns True if the review is overdue or due today
+ */
+export const isReviewDue = (lastReviewed: Date, intervalIndex: number): boolean => {
+  const nextReviewDate = getNextReviewDate(lastReviewed, intervalIndex);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return nextReviewDate <= today;
+};
+
+/**
+ * Calculate how many days overdue a review is.
+ * @param lastReviewed - The date the item was last reviewed
+ * @param intervalIndex - Index into REVIEW_INTERVALS (0-based)
+ * @returns Number of days overdue (negative if not yet due)
+ */
+export const getDaysOverdue = (lastReviewed: Date, intervalIndex: number): number => {
+  const nextReviewDate = getNextReviewDate(lastReviewed, intervalIndex);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const diffTime = today.getTime() - nextReviewDate.getTime();
+  return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+};
+
+
+// --- User Electives ---
+
+export const USER_ELECTIVES_STORAGE_KEY = 'scales.user_electives';
+
+export interface UserElective {
+  id: string;
+  name: string;
+  requirements: GradeRequirement[];
+  createdAt: number;
+}
+
+export const getElectives = (): UserElective[] => {
+  if (typeof window === 'undefined') return [];
+  try {
+    const stored = localStorage.getItem(USER_ELECTIVES_STORAGE_KEY);
+    if (!stored) return [];
+    const parsed = JSON.parse(stored);
+    if (!Array.isArray(parsed)) return [];
+    return parsed as UserElective[];
+  } catch {
+    return [];
+  }
+};
+
+export const saveElective = (elective: UserElective): void => {
+  if (typeof window === 'undefined') return;
+  const electives = getElectives();
+  const existingIndex = electives.findIndex(e => e.id === elective.id);
+  if (existingIndex >= 0) {
+    electives[existingIndex] = elective;
+  } else {
+    electives.push(elective);
+  }
+  localStorage.setItem(USER_ELECTIVES_STORAGE_KEY, JSON.stringify(electives));
+};
+
+export const deleteElective = (id: string): void => {
+  if (typeof window === 'undefined') return;
+  const electives = getElectives().filter(e => e.id !== id);
+  localStorage.setItem(USER_ELECTIVES_STORAGE_KEY, JSON.stringify(electives));
+};

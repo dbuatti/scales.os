@@ -9,13 +9,13 @@ import {
   DIRECTION_TYPES, HAND_CONFIGURATIONS, RHYTHMIC_PERMUTATIONS, ACCENT_DISTRIBUTIONS, OCTAVE_CONFIGURATIONS,
   getScalePermutationId, parseScalePermutationId, cleanString
 } from '@/lib/scales';
-import { useScales, NextFocus } from '@/context/ScalesContext';
+import { useScales, NextFocus, type PracticeLogEntry } from '@/context/ScalesContext';
 import { showSuccess, showError } from '@/utils/toast';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { cn, shallowEqual, getHandColorClasses } from '@/lib/utils';
 import { Label } from '@/components/ui/label';
 import { useGlobalBPM, SNAPSHOT_DEBOUNCE_MS, ActivePracticeItem } from '@/context/GlobalBPMContext';
-import { nextGoalBPM } from '@/lib/tempo';
+import { nextGoalBPM, getConsistencyCount, CONSISTENCY_REQUIRED } from '@/lib/tempo';
 
 interface PermutationSectionProps<T extends string> {
     title: string;
@@ -69,20 +69,23 @@ interface ScalePracticePanelProps {
     allScales: ReturnType<typeof useScales>['allScales'];
     activeTab: 'scales' | 'dohnanyi' | 'hanon' | 'repertoire';
     family: 'scale' | 'arpeggio';
-    suggestedScalePermutation: (NextFocus & { type: 'scale' | 'arpeggio' }) | undefined;
+    suggestedScalePermutation: (NextFocus & { type: 'scale' | 'arpeggio' | 'review' }) | undefined;
     quickPick?: { kind: 'scale' | 'arpeggio'; nonce: number } | null;
     /** Explicit full-permutation load, separate from the family quick-pick. */
     suggestionRequest?: {
-        item: NextFocus & { type: 'scale' | 'arpeggio' };
+        item: NextFocus & { type: 'scale' | 'arpeggio' | 'review' };
         nonce: number;
     } | null;
     /** Elapsed session seconds, lifted to the page so the timer can live in the tools rail. */
     sessionSeconds: number;
+    /** Practice log for consistency checking. */
+    log: PracticeLogEntry[];
 }
 
 const ScalePracticePanel: React.FC<ScalePracticePanelProps> = ({ 
   currentBPM, addLogEntry, updateScaleMasteryBPM, scaleMasteryBPMMap, allScales, 
-  activeTab, family, suggestedScalePermutation, quickPick, suggestionRequest, sessionSeconds
+  activeTab, family, suggestedScalePermutation, quickPick, suggestionRequest, sessionSeconds,
+  log
 }) => {
   
   const { 
@@ -95,6 +98,8 @@ const ScalePracticePanel: React.FC<ScalePracticePanelProps> = ({
     setIsPermutationManuallyAdjusted,
     autoNudgeBPMOnSnapshot
   } = useGlobalBPM();
+
+  const { markReviewed } = useScales();
   
   const lastSnapshotAtRef = useRef<number>(0);
   
@@ -256,7 +261,20 @@ const ScalePracticePanel: React.FC<ScalePracticePanelProps> = ({
     return highestBPM;
   }, [result, scaleMasteryBPMMap, selectedArticulation, selectedDirection, selectedHandConfig, selectedRhythm, selectedAccent, selectedOctaves]);
 
-  const highestMasteredBPM = getHighestBPMForCurrentPermutation();
+  // When a review item is suggested, its "current highest BPM" is the mastered BPM
+  // from the review schedule (not the live mastery map, which may have moved on).
+  const suggestedReviewBPM =
+    suggestedScalePermutation && 'currentHighestBPM' in suggestedScalePermutation
+      ? suggestedScalePermutation.currentHighestBPM
+      : null;
+  const isSuggestedReviewForCurrent =
+    suggestedReviewBPM !== null &&
+    !!result &&
+    suggestedScalePermutation?.scalePermutationId === result.scalePermutationId;
+
+  const highestMasteredBPM = isSuggestedReviewForCurrent
+    ? Math.max(getHighestBPMForCurrentPermutation(), suggestedReviewBPM)
+    : getHighestBPMForCurrentPermutation();
   const nextBPMGoal = nextGoalBPM(highestMasteredBPM);
 
   const shortHandLabel = selectedHandConfig
@@ -316,6 +334,12 @@ const ScalePracticePanel: React.FC<ScalePracticePanelProps> = ({
         }
     }
 
+    // Check consistency BEFORE adding the new log entry.
+    // We need CONSISTENCY_REQUIRED consecutive sessions at/above currentBPM.
+    // This new entry will be the most recent, so check if existing log has (CONSISTENCY_REQUIRED - 1).
+    const existingConsistency = getConsistencyCount(log, scalePermutationId, currentBPM);
+    const consistencyMet = existingConsistency >= CONSISTENCY_REQUIRED - 1;
+
     addLogEntry({
       durationMinutes: Math.round(sessionSeconds / 60) || 0,
       itemsPracticed: [{
@@ -333,9 +357,28 @@ const ScalePracticePanel: React.FC<ScalePracticePanelProps> = ({
       notes: `Snapshot: ${scaleItem.key} ${scaleItem.type} at ${currentBPM} BPM`,
     });
 
-    // Auto-nudge BPM after snapshot: use snapshot BPM as base, nudge towards goal
-    autoNudgeBPMOnSnapshot({ increment: 3, overshootAllowance: 2, snapshotBpm: currentBPM });
-  }, [currentBPM, result, highestMasteredBPM, sessionSeconds, updateScaleMasteryBPM, addLogEntry, selectedArticulation, selectedDirection, selectedHandConfig, selectedRhythm, selectedAccent, selectedOctaves, autoNudgeBPMOnSnapshot, nextBPMGoal]);
+    // Auto-nudge BPM after snapshot only if consistency requirement is met
+    if (consistencyMet) {
+      autoNudgeBPMOnSnapshot({ increment: 3, overshootAllowance: 2, snapshotBpm: currentBPM });
+    } else {
+      const remaining = CONSISTENCY_REQUIRED - (existingConsistency + 1);
+      showSuccess(`Great! ${remaining} more session${remaining === 1 ? '' : 's'} at this BPM to unlock tempo increase.`);
+    }
+
+    // If this is a review item that's now at/above its original required BPM,
+    // mark it reviewed so the spaced-repetition schedule advances.
+    const suggested = suggestedScalePermutation;
+    if (
+      suggested &&
+      'type' in suggested &&
+      suggested.type === 'review' &&
+      suggested.scalePermutationId === scalePermutationId &&
+      currentBPM >= suggested.originalRequiredBPM
+    ) {
+      void markReviewed(scalePermutationId);
+      showSuccess('Review complete! Next review scheduled.');
+    }
+  }, [currentBPM, result, highestMasteredBPM, sessionSeconds, updateScaleMasteryBPM, addLogEntry, selectedArticulation, selectedDirection, selectedHandConfig, selectedRhythm, selectedAccent, selectedOctaves, autoNudgeBPMOnSnapshot, nextBPMGoal, log, suggestedScalePermutation, markReviewed]);
 
   useEffect(() => {
     const currentHighestBPMForActivePermutation = getHighestBPMForCurrentPermutation();
@@ -358,7 +401,7 @@ const ScalePracticePanel: React.FC<ScalePracticePanelProps> = ({
     if (!shallowEqual(globalActivePracticeItem, newActivePracticeItem)) {
         setActivePracticeItem(newActivePracticeItem);
     }
-  }, [highestMasteredBPM, globalActivePermutationHighestBPM, setActivePermutationHighestBPM, setActivePracticeItem, result, selectedArticulation, selectedOctaves, selectedHandConfig, nextBPMGoal, globalActivePracticeItem, getHighestBPMForCurrentPermutation]);
+  }, [highestMasteredBPM, globalActivePermutationHighestBPM, setActivePermutationHighestBPM, setActivePracticeItem, result, selectedArticulation, selectedOctaves, selectedHandConfig, nextBPMGoal, globalActivePracticeItem, getHighestBPMForCurrentPermutation, suggestedReviewBPM, isSuggestedReviewForCurrent]);
 
   useEffect(() => {
     setActiveLogSnapshotFunction(() => handleSaveSnapshot);

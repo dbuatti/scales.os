@@ -1,6 +1,7 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
-import { ArrowRight, Sparkles } from 'lucide-react';
+import { ArrowRight, Sparkles, AlertTriangle, Clock, RotateCcw } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 interface PracticeFocusCardProps {
   title: string;
@@ -11,6 +12,14 @@ interface PracticeFocusCardProps {
   suggestionLabel?: string | null;
   onLoadSuggestion?: () => void;
   isEngagingSuggestion?: boolean;
+  /** New: plateau detection from nextFocus */
+  plateau?: boolean;
+  plateauMessage?: string;
+  /** New: recency indicator from nextFocus */
+  recentlyPracticed?: boolean;
+  /** Review item indicator */
+  isReview?: boolean;
+  daysOverdue?: number;
 }
 
 /** The landing view: one exercise, one tempo, one obvious next action. */
@@ -23,6 +32,11 @@ const PracticeFocusCard: React.FC<PracticeFocusCardProps> = ({
   suggestionLabel,
   onLoadSuggestion,
   isEngagingSuggestion,
+  plateau,
+  plateauMessage,
+  recentlyPracticed,
+  isReview,
+  daysOverdue,
 }) => (
   <section className="relative overflow-hidden rounded-2xl border border-primary/15 bg-primary/[0.06] px-6 py-7 shadow-sm sm:px-8 sm:py-9">
     <div
@@ -33,11 +47,25 @@ const PracticeFocusCard: React.FC<PracticeFocusCardProps> = ({
       <div className="min-w-0 space-y-4">
         <div className="flex flex-wrap items-center gap-3">
           <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-primary">
-            Today&apos;s focus
+            {isReview ? "Review due" : "Today's focus"}
           </p>
-          <span className="rounded-full border border-primary/20 bg-background/70 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-            Ready
-          </span>
+          {isReview && (
+            <span className="rounded-full border border-info/20 bg-info/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-info flex items-center gap-1">
+              <RotateCcw className="size-3" />
+              {daysOverdue && daysOverdue > 0 ? `${daysOverdue}d overdue` : "Scheduled"}
+            </span>
+          )}
+          {recentlyPracticed && !isReview && (
+            <span className="rounded-full border border-warning/20 bg-warning/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-warning flex items-center gap-1">
+              <Clock className="size-3" />
+              Practised recently
+            </span>
+          )}
+          {!recentlyPracticed && !isReview && (
+            <span className="rounded-full border border-primary/20 bg-background/70 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+              Ready
+            </span>
+          )}
         </div>
         <div className="space-y-2">
           <h2 className="font-display text-4xl leading-[1.05] tracking-[-0.02em] text-foreground sm:text-5xl">
@@ -45,6 +73,23 @@ const PracticeFocusCard: React.FC<PracticeFocusCardProps> = ({
           </h2>
           <p className="text-sm font-medium text-muted-foreground sm:text-base">{meta}</p>
         </div>
+        
+        {/* Plateau warning */}
+        {plateau && plateauMessage && (
+          <div className={cn(
+            'rounded-lg border p-3 text-sm',
+            'border-warning/30 bg-warning/5 text-warning'
+          )}>
+            <div className="flex items-start gap-2">
+              <AlertTriangle className="size-4 shrink-0 mt-0.5" />
+              <div>
+                <p className="font-bold">Plateau detected</p>
+                <p className="text-xs text-warning/80 mt-0.5">{plateauMessage}</p>
+              </div>
+            </div>
+          </div>
+        )}
+        
         {suggestionLabel && onLoadSuggestion && (
           <Button
             type="button"

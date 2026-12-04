@@ -1,8 +1,10 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
-import { ArrowLeft, Check, Timer, TrendingUp, Trophy, Volume2 } from 'lucide-react';
+import { ArrowLeft, Check, Timer, TrendingUp, Trophy, Volume2, Play, Square, AlertTriangle } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { usePracticeTransport } from '@/context/PracticeTransportContext';
+import { useMetronome } from '@/context/MetronomeContext';
 
 interface PracticeModePanelProps {
   title: string;
@@ -15,6 +17,11 @@ interface PracticeModePanelProps {
   remainingBpm: number;
   onSave: () => void;
   canSave: boolean;
+  /** Plateau detection from nextFocus */
+  plateau?: boolean;
+  plateauMessage?: string;
+  /** Recency indicator from nextFocus */
+  recentlyPracticed?: boolean;
 }
 
 const formatTimer = (total: number) => {
@@ -35,8 +42,12 @@ const PracticeModePanel: React.FC<PracticeModePanelProps> = ({
   remainingBpm,
   onSave,
   canSave,
+  plateau,
+  plateauMessage,
+  recentlyPracticed,
 }) => {
   const { sessionSeconds, endPractice } = usePracticeTransport();
+  const { isRunning, toggleRun, isMuted, toggleMuted, volume, setVolume } = useMetronome();
 
   return (
     <section className="relative overflow-hidden rounded-2xl bg-primary px-6 py-8 text-primary-foreground shadow-md sm:px-9 sm:py-10">
@@ -71,6 +82,30 @@ const PracticeModePanel: React.FC<PracticeModePanelProps> = ({
             </h2>
             <p className="text-sm font-medium text-white/70">{meta}</p>
           </div>
+
+          {/* Plateau warning */}
+          {plateau && plateauMessage && (
+            <div className="rounded-lg border border-warning/30 bg-warning/10 p-3 text-sm">
+              <div className="flex items-start gap-2">
+                <AlertTriangle className="size-4 shrink-0 mt-0.5 text-warning" />
+                <div>
+                  <p className="font-bold text-warning">Plateau detected</p>
+                  <p className="text-xs text-warning/80 mt-0.5">{plateauMessage}</p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Recently practiced indicator */}
+          {recentlyPracticed && !plateau && (
+            <div className="rounded-lg border border-white/20 bg-white/5 p-3 text-sm">
+              <div className="flex items-center gap-2 text-white/80">
+                <span className="size-4" role="img" aria-label="clock">🕐</span>
+                <p className="font-bold">Practised recently</p>
+                <p className="text-xs text-white/60 ml-2">Consider switching to a different permutation for interleaved practice.</p>
+              </div>
+            </div>
+          )}
 
           <div>
             <div className="flex flex-wrap items-end justify-between gap-4">
@@ -137,20 +172,70 @@ const PracticeModePanel: React.FC<PracticeModePanelProps> = ({
           </div>
         </div>
 
-        <div className="rounded-2xl bg-white/10 p-5 backdrop-blur-sm">
-          <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.22em] text-white/70">
-            <Timer className="size-3.5" />
-            This session
-          </p>
-          <p className="tnum mt-3 text-5xl font-black leading-none tracking-tight">
-            {formatTimer(sessionSeconds)}
-          </p>
-          <p className="mt-2 text-xs font-medium text-white/60">
-            Recorded when you save your progress.
-          </p>
-          <div className="mt-6 flex items-start gap-2 border-t border-white/15 pt-5 text-xs leading-relaxed text-white/70">
-            <Volume2 className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-            <span>Metronome, tap tempo and sound stay available in the toolbar above.</span>
+        <div className="rounded-2xl bg-white/10 p-5 backdrop-blur-sm space-y-5">
+          {/* Metronome — large, obvious play/stop */}
+          <div className="space-y-3">
+            <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-white/70">Metronome</p>
+            <Button
+              onClick={toggleRun}
+              size="lg"
+              className={cn(
+                'w-full h-16 rounded-xl font-bold tracking-wide text-lg focus-scale',
+                isRunning
+                  ? 'bg-destructive text-destructive-foreground hover:bg-destructive/90 shadow-destructive/25'
+                  : 'bg-primary text-primary-foreground hover:bg-primary/90 shadow-primary/25'
+              )}
+            >
+              {isRunning ? (
+                <>
+                  <Square className="mr-2 size-5" />
+                  STOP
+                </>
+              ) : (
+                <>
+                  <Play className="mr-2 size-5" />
+                  START
+                </>
+              )}
+            </Button>
+            <div className="flex items-center justify-between gap-3 text-xs text-white/60">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={toggleMuted}
+                className="h-9 px-3 text-white/70 hover:bg-white/10 hover:text-white"
+              >
+                {isMuted ? 'Unmute' : 'Mute'}
+              </Button>
+              <div className="flex items-center gap-2 flex-1">
+                <Volume2 className="size-3.5 text-white/50" />
+                <input
+                  type="range"
+                  min="0"
+                  max="100"
+                  step="1"
+                  value={Math.round(volume * 100)}
+                  onChange={(e) => setVolume(Number(e.target.value) / 100)}
+                  className="flex-1 h-2 accent-primary"
+                  aria-label="Metronome volume"
+                />
+                <span className="tnum w-10 text-right">{Math.round(volume * 100)}%</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Session timer */}
+          <div className="border-t border-white/15 pt-5 space-y-2">
+            <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.22em] text-white/70">
+              <Timer className="size-3.5" />
+              This session
+            </p>
+            <p className="tnum text-5xl font-black leading-none tracking-tight">
+              {formatTimer(sessionSeconds)}
+            </p>
+            <p className="text-xs font-medium text-white/60">
+              Recorded when you save your progress.
+            </p>
           </div>
         </div>
       </div>

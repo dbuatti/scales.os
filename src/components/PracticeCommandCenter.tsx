@@ -20,7 +20,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { showSuccess } from '@/utils/toast';
-import { Sparkles, Crown } from 'lucide-react';
+import { Sparkles, Crown, Target } from 'lucide-react';
 import { useZenMode } from '@/context/ZenModeContext';
 import PageHeader from './PageHeader';
 import HomeModes from './HomeModes';
@@ -34,7 +34,9 @@ import { usePracticeTransport } from '@/context/PracticeTransportContext';
 import { usePlan } from '@/hooks/use-plan';
 import { useWeeklyGoal } from '@/hooks/use-weekly-goal';
 import { track } from '@/lib/analytics';
-import { exerciseProgress } from '@/lib/tempo';
+import { exerciseProgress, nextGoalBPM } from '@/lib/tempo';
+import { ARPEGGIO_TYPES } from '@/lib/scales';
+import ElectiveManager from './ElectiveManager';
 
 const PracticeCommandCenter: React.FC = () => {
   const {
@@ -62,6 +64,7 @@ const PracticeCommandCenter: React.FC = () => {
   const { goal: weeklyGoal, setGoal } = useWeeklyGoal();
   const [goalOpen, setGoalOpen] = useState(false);
   const [goalDraft, setGoalDraft] = useState('120');
+  const [electiveOpen, setElectiveOpen] = useState(false);
   const navigate = useNavigate();
 
   const greeting = useMemo(() => {
@@ -72,17 +75,31 @@ const PracticeCommandCenter: React.FC = () => {
     return 'Good evening';
   }, []);
 
-  const targetBpm = activePracticeItem
+  // Base target from the active practice item (or suggested focus)
+  // For review items, the goal is to re-hit the original required BPM.
+  const baseTargetBpm = activePracticeItem
     ? activePracticeItem.type === 'scale'
       ? activePracticeItem.nextGoalBPM
       : activePracticeItem.nextTargetBPM
-    : nextFocus?.nextBPMGoal ?? null;
+    : nextFocus
+      ? nextFocus.type === 'review'
+        ? nextFocus.originalRequiredBPM
+        : 'nextBPMGoal' in nextFocus
+          ? nextFocus.nextBPMGoal
+          : null
+      : null;
+
+  // Effective target: if current BPM has reached/exceeded the base target,
+  // show the next milestone beyond current BPM so "Next milestone" never duplicates current.
+  const targetBpm = baseTargetBpm && currentBPM >= baseTargetBpm
+    ? nextGoalBPM(currentBPM)
+    : baseTargetBpm;
 
   const [mode, setMode] = useState<'scales' | 'arpeggios'>('scales');
   const [isEngagingSuggestion, setIsEngagingSuggestion] = useState(false);
   const [scaleQuickPick, setScaleQuickPick] = useState<{ kind: 'scale' | 'arpeggio'; nonce: number } | null>(null);
   const [suggestionRequest, setSuggestionRequest] = useState<{
-    item: Extract<NextFocus, { type: 'scale' | 'arpeggio' }>;
+    item: Extract<NextFocus, { type: 'scale' | 'arpeggio' | 'review' }>;
     nonce: number;
   } | null>(null);
   const firstLogTracked = useRef(false);
@@ -132,6 +149,21 @@ const PracticeCommandCenter: React.FC = () => {
       if (item.type === 'dohnanyi' || item.type === 'hanon') {
         showSuccess(`Opening Technical for ${item.name}`);
         navigate('/reader');
+        return;
+      }
+      if (item.type === 'review') {
+        // For review items, load the scale permutation
+        setIsEngagingSuggestion(true);
+        setIsPermutationManuallyAdjusted(true);
+        setActivePermutationHighestBPM(0);
+        // Determine if it's a scale or arpeggio based on the scaleItem type
+        const isArpeggio = (ARPEGGIO_TYPES as readonly string[]).includes(item.scaleItem.type);
+        const kind = isArpeggio ? 'arpeggio' : 'scale';
+        setMode(kind === 'arpeggio' ? 'arpeggios' : 'scales');
+        setSuggestionRequest({ item, nonce: Date.now() });
+        showSuccess(`Loaded review: ${item.scaleItem.key} ${item.scaleItem.type}.`);
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        setIsEngagingSuggestion(false);
         return;
       }
       setIsEngagingSuggestion(true);
@@ -212,19 +244,30 @@ const PracticeCommandCenter: React.FC = () => {
         title="Your practice space."
         description="Choose an exercise, settle into a tempo, and let the session take over."
         actions={
-          isPro ? (
-            <Badge variant="secondary" className="gap-1.5 px-2.5 py-1 font-bold">
-              <Crown className="size-3.5 text-primary" />
-              Pro
-            </Badge>
-          ) : (
-            <Button asChild variant="outline" size="sm" className="font-bold focus-scale">
-              <Link to="/pro">
-                <Sparkles className="mr-1.5 size-3.5 text-primary" />
-                Go Pro
-              </Link>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setElectiveOpen(true)}
+              className="font-bold focus-scale"
+            >
+              <Target className="mr-1.5 size-3.5 text-primary" />
+              Electives
             </Button>
-          )
+            {isPro ? (
+              <Badge variant="secondary" className="gap-1.5 px-2.5 py-1 font-bold">
+                <Crown className="size-3.5 text-primary" />
+                Pro
+              </Badge>
+            ) : (
+              <Button asChild variant="outline" size="sm" className="font-bold focus-scale">
+                <Link to="/pro">
+                  <Sparkles className="mr-1.5 size-3.5 text-primary" />
+                  Go Pro
+                </Link>
+              </Button>
+            )}
+          </div>
         }
       />
 
@@ -240,6 +283,9 @@ const PracticeCommandCenter: React.FC = () => {
           remainingBpm={remainingBpm}
           onSave={() => activeLogSnapshotFunction?.()}
           canSave={Boolean(activeLogSnapshotFunction)}
+          plateau={nextFocus && nextFocus.type !== 'review' ? nextFocus.plateau : undefined}
+          plateauMessage={nextFocus && nextFocus.type !== 'review' ? nextFocus.plateauMessage : undefined}
+          recentlyPracticed={nextFocus && nextFocus.type !== 'review' ? nextFocus.recentlyPracticed : undefined}
         />
       )}
 
@@ -255,6 +301,11 @@ const PracticeCommandCenter: React.FC = () => {
           suggestionLabel={suggestedLabel}
           onLoadSuggestion={nextFocus ? () => handleLoadSuggestion(nextFocus) : undefined}
           isEngagingSuggestion={isEngagingSuggestion}
+          plateau={nextFocus && nextFocus.type !== 'review' ? nextFocus.plateau : undefined}
+          plateauMessage={nextFocus && nextFocus.type !== 'review' ? nextFocus.plateauMessage : undefined}
+          recentlyPracticed={nextFocus && nextFocus.type !== 'review' ? nextFocus.recentlyPracticed : undefined}
+          isReview={nextFocus?.type === 'review'}
+          daysOverdue={nextFocus?.type === 'review' ? nextFocus.daysOverdue : undefined}
         />
 
         <PracticeSummaryPanel
@@ -292,7 +343,7 @@ const PracticeCommandCenter: React.FC = () => {
           <div id="practice-panel" className="mt-6 scroll-mt-24">
             <ScalePracticePanel
               suggestedScalePermutation={
-                nextFocus?.type === 'scale' || nextFocus?.type === 'arpeggio' ? nextFocus : undefined
+                (nextFocus?.type === 'scale' || nextFocus?.type === 'arpeggio' || nextFocus?.type === 'review') ? nextFocus : undefined
               }
               currentBPM={currentBPM}
               addLogEntry={addLogEntry}
@@ -304,6 +355,7 @@ const PracticeCommandCenter: React.FC = () => {
               quickPick={scaleQuickPick}
               suggestionRequest={suggestionRequest}
               sessionSeconds={sessionSeconds}
+              log={log}
             />
           </div>
         </section>
@@ -359,6 +411,7 @@ const PracticeCommandCenter: React.FC = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <ElectiveManager open={electiveOpen} onOpenChange={setElectiveOpen} />
       <MilestoneCelebration />
     </PageContainer>
   );
