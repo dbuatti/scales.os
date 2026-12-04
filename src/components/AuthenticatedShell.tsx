@@ -21,6 +21,7 @@ import {
 import KeyboardShortcuts from './KeyboardShortcuts';
 import { useSupabaseSession } from '@/hooks/use-supabase-session';
 import { supabase } from '@/integrations/supabase/client';
+import { clearUserDataCaches } from '@/lib/session-cache';
 import { showSuccess, showError } from '@/utils/toast';
 import { cn } from '@/lib/utils';
 import { useZenMode } from '@/context/ZenModeContext';
@@ -101,6 +102,7 @@ const AuthenticatedShell: React.FC = () => {
     if (error) {
         showError("Failed to log out.");
     } else {
+        await clearUserDataCaches();
         showSuccess("Logged out.");
         navigate('/login');
     }

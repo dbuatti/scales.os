@@ -6,10 +6,13 @@ import { track } from '@/lib/analytics';
 import { supabase } from '@/integrations/supabase/client';
 
 import AppLayout from './AppLayout';
-import AuthenticatedShell from './AuthenticatedShell';
+import AdminOnly from './AdminOnly';
 
 // Route-level code splitting: the marketing page should not pay for the
 // practice UI, charts, or PDF viewer.
+// The signed-in shell (practice contexts, transport, settings) is only needed
+// once a session exists, so anonymous visitors never download it.
+const AuthenticatedShell = lazy(() => import('./AuthenticatedShell'));
 const LandingPage = lazy(() => import('@/pages/LandingPage'));
 const Login = lazy(() => import('@/pages/Login'));
 const Index = lazy(() => import('@/pages/Index'));
@@ -29,7 +32,6 @@ const PUBLIC_TITLES: Record<string, string> = {
   '/pro': 'Pro · Scales.os',
   '/privacy': 'Privacy · Scales.os',
   '/terms': 'Terms · Scales.os',
-  '/setup': 'Setup · Scales.os',
   '/reset-password': 'Reset password · Scales.os',
 };
 
@@ -147,7 +149,7 @@ const AuthRouter: React.FC = () => {
         />
         <Route path="/privacy" element={<Legal kind="privacy" />} />
         <Route path="/terms" element={<Legal kind="terms" />} />
-        <Route path="/setup" element={<Setup />} />
+        <Route path="/setup" element={<AdminOnly fallback={<NotFound />}><Setup /></AdminOnly>} />
       </Route>
       {/* Redirect any public routes to authenticated home if logged in */}
       <Route path="/login" element={<Navigate to="/" replace />} />
@@ -164,7 +166,7 @@ const AuthRouter: React.FC = () => {
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/privacy" element={<Legal kind="privacy" />} />
         <Route path="/terms" element={<Legal kind="terms" />} />
-        <Route path="/setup" element={<Setup />} />
+        {import.meta.env.DEV && <Route path="/setup" element={<Setup />} />}
       </Route>
       {/* Redirect any protected routes to login if not logged in */}
       <Route path="/progress" element={<Navigate to="/login" replace />} />

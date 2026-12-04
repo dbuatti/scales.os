@@ -15,6 +15,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
+import { clearUserDataCaches } from '@/lib/session-cache';
 import { supabase } from '@/integrations/supabase/client';
 import { clearPDFCache } from '@/lib/pdf-cache';
 import { showError, showSuccess } from '@/utils/toast';
@@ -78,6 +79,7 @@ const DeleteAccountButton: React.FC<DeleteAccountButtonProps> = ({ onDeleted }) 
       }
 
       queryClient.clear();
+      await clearUserDataCaches();
       await supabase.auth.signOut();
       setOpenSafely(false);
       onDeleted?.();

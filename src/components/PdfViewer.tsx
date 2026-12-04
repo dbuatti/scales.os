@@ -125,7 +125,7 @@ const PdfPage: React.FC<PdfPageProps> = ({
       className={cn(
         'relative overflow-hidden rounded-lg border bg-white transition-all',
         isActive
-          ? 'border-primary/60 shadow-lg shadow-primary/10 ring-1 ring-primary/40'
+          ? 'border-primary/60 shadow-md shadow-primary/10 ring-1 ring-primary/40'
           : 'border-border/60 shadow-sm',
       )}
       style={{ aspectRatio: `1 / ${aspectRatio}` }}

@@ -1,11 +1,11 @@
-import React, { useEffect } from 'react';
+import React, { Suspense, lazy, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Play, User, WifiOff } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import ScrollToTopButton from './ScrollToTopButton';
 import { useZenMode } from '@/context/ZenModeContext';
-import SetupPanel from './SetupPanel';
+import AdminOnly from './AdminOnly';
 import InstallAppButton from './InstallAppButton';
 import { trackPageview } from '@/lib/analytics';
 import { supportMailto } from '@/lib/support';
@@ -19,6 +19,9 @@ interface AppLayoutProps {
     /** Public pages that own their own gutters (e.g. the landing page). */
     bleed?: boolean;
 }
+
+// Operator tooling: kept out of the main bundle (it inlines migration SQL).
+const SetupPanel = lazy(() => import('./SetupPanel'));
 
 const AppLayout: React.FC<AppLayoutProps> = ({ children, headerRightContent, headerTools, mobileNav, bleed = false }) => {
     const { isZenMode } = useZenMode();
@@ -144,7 +147,13 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children, headerRightContent, hea
             )}
 
             {!isZenMode && <ScrollToTopButton />}
-            {setupMode && <SetupPanel />}
+            {setupMode && (
+                <AdminOnly>
+                    <Suspense fallback={null}>
+                        <SetupPanel />
+                    </Suspense>
+                </AdminOnly>
+            )}
             {!isOnline && (
                 <div
                     role="status"

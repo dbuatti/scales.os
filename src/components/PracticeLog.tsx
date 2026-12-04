@@ -60,7 +60,7 @@ const PracticeLog = () => {
                       ? `${entry.durationMinutes}m Focused Session`
                       : 'Practice Snapshot'}
                   </p>
-                  <span className="font-mono text-xs tabular-nums text-muted-foreground">
+                  <span className="text-xs font-medium tabular-nums text-muted-foreground">
                     {format(entry.timestamp, 'MMM dd, HH:mm')}
                   </span>
                 </div>

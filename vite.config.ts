@@ -86,6 +86,17 @@ export default defineConfig(({ mode }) => {
           globPatterns: ["**/*.{js,mjs,css,html,ico,png,svg,woff2,wasm}"],
           runtimeCaching: [
             {
+              urlPattern: /^https:\/\/.*\.supabase\.co\/storage\/v1\/object\/.*/i,
+              handler: "CacheFirst",
+              options: {
+                cacheName: "pdf-storage",
+                expiration: {
+                  maxEntries: 50,
+                  maxAgeSeconds: 60 * 60 * 24 * 30, // 30 days
+                },
+              },
+            },
+            {
               urlPattern: /^https:\/\/.*\.supabase\.co\/.*/i,
               handler: "NetworkFirst",
               options: {
@@ -97,21 +108,23 @@ export default defineConfig(({ mode }) => {
                 networkTimeoutSeconds: 10,
               },
             },
-            {
-              urlPattern: /^https:\/\/.*\.supabase\.co\/storage\/v1\/object\/.*/i,
-              handler: "CacheFirst",
-              options: {
-                cacheName: "pdf-storage",
-                expiration: {
-                  maxEntries: 50,
-                  maxAgeSeconds: 60 * 60 * 24 * 30, // 30 days
-                },
-              },
-            },
           ],
         },
       }),
     ],
+    build: {
+      rollupOptions: {
+        output: {
+          // Long-lived vendor chunks: app deploys don't bust these caches,
+          // and the landing page skips the heavy chart code entirely.
+          manualChunks: {
+            react: ["react", "react-dom", "react-router-dom"],
+            supabase: ["@supabase/supabase-js"],
+            charts: ["recharts"],
+          },
+        },
+      },
+    },
     resolve: {
       alias: {
         "@": path.resolve(__dirname, "./src"),
