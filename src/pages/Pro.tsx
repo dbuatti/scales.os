@@ -268,10 +268,18 @@ const ProPage: React.FC = () => {
           <div className="space-y-4">
             <Card className="surface">
               <CardContent className="p-6">
-                <h2 className="text-sm font-bold uppercase tracking-widest text-muted-foreground">
-                  Free vs Pro
-                </h2>
-                <ul className="mt-4 divide-y divide-border/60">
+                <div className="grid grid-cols-[1fr_auto_auto] items-end gap-3">
+                  <h2 className="text-sm font-bold uppercase tracking-widest text-muted-foreground">
+                    Free vs Pro
+                  </h2>
+                  <span className="w-16 text-center text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                    Free
+                  </span>
+                  <span className="w-20 text-center text-xs font-bold uppercase tracking-wider text-primary">
+                    Pro
+                  </span>
+                </div>
+                <ul className="mt-3 divide-y divide-border/60">
                   {COMPARISON.map((row) => (
                     <li key={row.label} className="grid grid-cols-[1fr_auto_auto] items-center gap-3 py-2.5 text-sm">
                       <span className="text-muted-foreground">{row.label}</span>

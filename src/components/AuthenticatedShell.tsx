@@ -8,7 +8,6 @@ import HeaderTransport from './HeaderTransport';
 import { Button } from '@/components/ui/button';
 import { Play, BarChart2, BookOpen, LogOut, Settings2, Keyboard } from 'lucide-react';
 import MobileSettingsSheet from './MobileSettingsSheet';
-import TransportBar from './TransportBar';
 import SettingsSheet from './SettingsSheet';
 import {
   DropdownMenu,
@@ -190,19 +189,15 @@ const AuthenticatedShell: React.FC = () => {
         <PracticeTransportProvider>
           <AppLayout
             headerRightContent={authenticatedHeaderRightContent}
-            headerTools={pathname === '/' && !isZenMode ? <HeaderTransport /> : undefined}
+            headerTools={
+              // Practice gets timer + metronome; the Reader owns its floating
+              // tempo panel; every other page gets the metronome alone.
+              isZenMode || pathname === '/reader' ? undefined : (
+                <HeaderTransport showTimer={pathname === '/'} />
+              )
+            }
             mobileNav={mobileNav}
           >
-            {/* Practice owns a dedicated transport in the sticky header; the Reader
-                owns its floating tempo panel. Other pages keep this inline bar. */}
-            <div
-              className={cn(
-                'mb-4',
-                (pathname === '/reader' || pathname === '/') && 'hidden',
-              )}
-            >
-              <TransportBar />
-            </div>
             <Outlet />
           </AppLayout>
         </PracticeTransportProvider>

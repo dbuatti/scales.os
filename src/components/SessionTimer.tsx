@@ -63,17 +63,27 @@ const SessionTimer: React.FC<SessionTimerProps> = ({ seconds, isRunning, onStart
         </span>
         <div className="ml-auto flex items-center gap-1">
           {isRunning ? (
-            <Button variant="outline" size="sm" onClick={onPause} className="h-8 px-2.5 font-bold focus-scale">
-              <Pause className="mr-1 h-3.5 w-3.5" /> Pause
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onPause}
+              aria-label="Pause timer"
+              className="h-8 px-2.5 font-bold focus-scale"
+            >
+              <Pause className="h-3.5 w-3.5 sm:mr-1" />
+              <span className="hidden sm:inline">Pause</span>
             </Button>
           ) : (
             <Button
               variant="outline"
               size="sm"
               onClick={handleStart}
+              aria-label={startLabel}
               className="h-8 px-2.5 font-bold focus-scale"
             >
-              <Play className="mr-1 h-3.5 w-3.5" /> {startLabel}
+              <Play className="h-3.5 w-3.5 sm:mr-1" />
+              {/* Icon-only on phones so the header row fits beside the metronome. */}
+              <span className="hidden sm:inline">{startLabel}</span>
             </Button>
           )}
           <Button

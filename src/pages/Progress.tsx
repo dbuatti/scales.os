@@ -68,7 +68,7 @@ const ProgressPage: React.FC = () => {
   if (isLoading) {
     return (
       <PageContainer aria-busy="true" aria-live="polite">
-        <PageHeader eyebrow="Progress" title="Your Mastery" description="Review your mastery across all techniques and manage your practice stasis." />
+        <PageHeader eyebrow="Progress" title="Your Mastery" description="See your mastery across every technique, and spot what has stalled." />
         <Skeleton className="h-40 w-full bg-card/50" />
         <Skeleton className="h-[500px] w-full bg-card/50" />
       </PageContainer>
@@ -80,7 +80,7 @@ const ProgressPage: React.FC = () => {
       <PageHeader
         eyebrow="Progress"
         title="Your Mastery"
-        description="Review your mastery across all techniques and manage your practice stasis."
+        description="See your mastery across every technique, and spot what has stalled."
         actions={
           log.length > 0 ? (
             <div className="flex items-center gap-2">

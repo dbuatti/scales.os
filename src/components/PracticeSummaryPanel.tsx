@@ -59,22 +59,23 @@ const PracticeSummaryPanel: React.FC<PracticeSummaryPanelProps> = ({
   const detail = isScale
     ? `${activePracticeItem.articulation} · ${getHandLabel(activePracticeItem.handConfig)}`
     : 'Method book exercise';
-  const range = isScale ? `${getOctaveNumber(activePracticeItem.octaves)} octaves` : 'Standard';
+  const octaveCount = isScale ? getOctaveNumber(activePracticeItem.octaves) : '';
+  const range = isScale ? `${octaveCount} ${octaveCount === '1' ? 'octave' : 'octaves'}` : 'Standard';
   const hands = isScale ? getHandLabel(activePracticeItem.handConfig) : 'Both';
   const goalReached = masteryPercentage >= 100;
 
   const stats = [
     {
       label: 'Exercise best',
-      value: exerciseBestBpm,
-      suffix: 'BPM',
+      value: exerciseBestBpm > 0 ? exerciseBestBpm : '—',
+      suffix: exerciseBestBpm > 0 ? 'BPM' : '',
       icon: TrendingUp,
       tint: isArpeggio ? 'text-folder-arpeggio' : 'text-primary',
     },
     {
       label: 'All-time best',
-      value: overallBestBpm,
-      suffix: 'BPM',
+      value: overallBestBpm > 0 ? overallBestBpm : '—',
+      suffix: overallBestBpm > 0 ? 'BPM' : '',
       icon: Trophy,
       tint: 'text-primary',
     },

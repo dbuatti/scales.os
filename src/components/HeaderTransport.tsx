@@ -3,8 +3,13 @@ import Metronome from './Metronome';
 import SessionTimer from './SessionTimer';
 import { usePracticeTransport } from '@/context/PracticeTransportContext';
 
-/** Slim second row of the sticky app header, shown on the practice page. */
-const HeaderTransport: React.FC = () => {
+interface HeaderTransportProps {
+  /** The session timer belongs to the practice page; other pages show only the metronome. */
+  showTimer?: boolean;
+}
+
+/** Slim second row of the sticky app header. */
+const HeaderTransport: React.FC<HeaderTransportProps> = ({ showTimer = true }) => {
   const {
     sessionSeconds,
     isTimerRunning,
@@ -14,8 +19,16 @@ const HeaderTransport: React.FC = () => {
     resetTimer,
   } = usePracticeTransport();
 
+  if (!showTimer) {
+    return (
+      <div className="flex min-w-0 flex-1 items-center justify-end">
+        <Metronome compact showSettings />
+      </div>
+    );
+  }
+
   return (
-    <div className="flex min-w-0 flex-1 items-center gap-4">
+    <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
       <div className="flex min-w-0 flex-1 items-center">
         <SessionTimer
           compact
@@ -28,7 +41,7 @@ const HeaderTransport: React.FC = () => {
         />
       </div>
       <div className="hidden h-6 w-px shrink-0 bg-border/60 sm:block" aria-hidden="true" />
-      <div className="flex min-w-0 flex-1 items-center justify-end">
+      <div className="flex shrink-0 items-center justify-end sm:min-w-0 sm:flex-1 sm:shrink">
         <Metronome compact showSettings />
       </div>
     </div>

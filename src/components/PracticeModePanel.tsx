@@ -144,7 +144,7 @@ const PracticeModePanel: React.FC<PracticeModePanelProps> = ({
                 <p className="text-[10px] font-bold uppercase tracking-wider text-white/60">
                   Exercise best
                 </p>
-                <p className="tnum text-lg font-black leading-tight">{exerciseBestBpm} BPM</p>
+                <p className="tnum text-lg font-black leading-tight">{exerciseBestBpm > 0 ? `${exerciseBestBpm} BPM` : '—'}</p>
               </div>
             </div>
             <div className="flex items-center gap-3 rounded-xl bg-white/10 px-4 py-3">
