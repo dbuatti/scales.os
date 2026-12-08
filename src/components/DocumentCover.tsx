@@ -62,11 +62,17 @@ const DocumentCover: React.FC<DocumentCoverProps> = ({ doc, getSignedUrl, classN
         }
         const page = await pdf.getPage(1);
         const canvas = canvasRef.current;
-        if (!canvas) return;
+        if (!canvas) {
+          if (!cancelled) setFailed(true);
+          return;
+        }
         const base = page.getViewport({ scale: 1 });
         const viewport = page.getViewport({ scale: 320 / base.width });
         const context = canvas.getContext('2d');
-        if (!context) return;
+        if (!context) {
+          if (!cancelled) setFailed(true);
+          return;
+        }
         canvas.width = Math.floor(viewport.width);
         canvas.height = Math.floor(viewport.height);
         await page.render({ canvasContext: context, viewport } as never).promise;
@@ -83,18 +89,21 @@ const DocumentCover: React.FC<DocumentCoverProps> = ({ doc, getSignedUrl, classN
 
   return (
     <div ref={wrapRef} className={cn('relative h-full w-full overflow-hidden', className)}>
-      {rendered ? (
-        <canvas ref={canvasRef} className="h-full w-full object-cover object-top" />
-      ) : (
-        <div
-          className={cn(
-            'flex h-full w-full items-center justify-center bg-gradient-to-br',
-            gradientFor(doc.id),
-          )}
-        >
-          <BookOpen className="h-8 w-8 text-white/80" />
-        </div>
-      )}
+      <div
+        className={cn(
+          'absolute inset-0 flex h-full w-full items-center justify-center bg-gradient-to-br',
+          gradientFor(doc.id),
+        )}
+      >
+        <BookOpen className="h-8 w-8 text-white/80" />
+      </div>
+      <canvas
+        ref={canvasRef}
+        className={cn(
+          'absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-300',
+          rendered ? 'opacity-100' : 'opacity-0',
+        )}
+      />
       {!rendered && !failed && (
         <div className="absolute inset-0 flex items-center justify-center bg-black/20">
           <Loader2 className="h-4 w-4 animate-spin text-white/80" />

@@ -73,6 +73,8 @@ interface ReaderToolbarProps {
   onJumpPage: (page: number) => void;
   onPreviousExercise: () => void;
   onNextExercise: () => void;
+  canPreviousExercise?: boolean;
+  canNextExercise?: boolean;
   canBookmark: boolean;
   bookmarkOpen: boolean;
   onBookmarkOpenChange: (open: boolean) => void;
@@ -116,6 +118,8 @@ const ReaderToolbar: React.FC<ReaderToolbarProps> = ({
   onJumpPage,
   onPreviousExercise,
   onNextExercise,
+  canPreviousExercise,
+  canNextExercise,
   canBookmark,
   bookmarkOpen,
   onBookmarkOpenChange,
@@ -137,14 +141,17 @@ const ReaderToolbar: React.FC<ReaderToolbarProps> = ({
     (mapping) => pageNumber >= mapping.pageStart && pageNumber <= mapping.pageEnd,
   );
   const options = exerciseOptions ?? EXERCISE_OPTIONS;
+  const jumpLabel = currentMapping
+    ? currentMapping.label || currentMapping.exerciseId || `p.${currentMapping.pageStart}`
+    : 'Jump to exercise';
 
   return (
-  <div className="flex flex-wrap items-center gap-1.5 surface p-1.5">
-    <div className="flex items-center gap-0.5">
+  <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto surface p-1.5 sm:flex-wrap sm:overflow-visible">
+    <div className="flex shrink-0 items-center gap-0.5">
       <Button
         variant="ghost"
         size="icon"
-        className="h-9 w-9"
+        className="h-10 w-10"
         onClick={onPrevious}
         disabled={pageNumber <= 1}
         aria-label="Previous page"
@@ -164,7 +171,7 @@ const ReaderToolbar: React.FC<ReaderToolbarProps> = ({
           }}
           onBlur={onCommitPageInput}
           aria-label="Page number"
-          className="h-9 w-14 border-transparent bg-muted/40 px-1 text-center text-sm tabular-nums focus-visible:bg-background"
+          className="h-10 w-14 border-transparent bg-muted/40 px-1 text-center text-sm tabular-nums focus-visible:bg-background"
         />
         <span className="text-muted-foreground text-xs tabular-nums">/ {pageCount || '—'}</span>
       </div>
@@ -172,7 +179,7 @@ const ReaderToolbar: React.FC<ReaderToolbarProps> = ({
       <Button
         variant="ghost"
         size="icon"
-        className="h-9 w-9"
+        className="h-10 w-10"
         onClick={onNext}
         disabled={pageCount > 0 && pageNumber >= pageCount}
         aria-label="Next page"
@@ -181,11 +188,11 @@ const ReaderToolbar: React.FC<ReaderToolbarProps> = ({
       </Button>
     </div>
 
-    <div className="flex items-center">
+    <div className="flex shrink-0 items-center">
       <Button
         variant="ghost"
         size="icon"
-        className="h-9 w-9"
+        className="h-10 w-10"
         onClick={onZoomOut}
         disabled={zoom <= 0.5}
         aria-label="Zoom out"
@@ -196,15 +203,16 @@ const ReaderToolbar: React.FC<ReaderToolbarProps> = ({
       <button
         type="button"
         onClick={onZoomReset}
-        className="h-9 min-w-[52px] rounded-lg px-1.5 text-xs font-bold tabular-nums text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+        className="h-10 min-w-[52px] rounded-lg px-1.5 text-xs font-bold tabular-nums text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
         title="Reset zoom to 100%"
+        aria-label="Reset zoom to 100%"
       >
         {Math.round(zoom * 100)}%
       </button>
       <Button
         variant="ghost"
         size="icon"
-        className="h-9 w-9"
+        className="h-10 w-10"
         onClick={onZoomIn}
         disabled={zoom >= 3}
         aria-label="Zoom in"
@@ -219,8 +227,9 @@ const ReaderToolbar: React.FC<ReaderToolbarProps> = ({
         <Button
           variant="ghost"
           size="icon"
-          className="h-9 w-9 shrink-0"
+          className="h-10 w-10 shrink-0"
           onClick={onPreviousExercise}
+          disabled={!canPreviousExercise}
           aria-label="Previous exercise"
           title="Previous exercise"
         >
@@ -232,14 +241,13 @@ const ReaderToolbar: React.FC<ReaderToolbarProps> = ({
             <Button
               variant="ghost"
               size="sm"
-              className="h-9 max-w-[190px] gap-1.5 px-2.5 font-bold focus-scale"
-              title="Jump to exercise"
+              className="h-10 max-w-[190px] gap-1.5 px-2.5 font-bold focus-scale"
+              title={jumpLabel}
+              aria-label={`Jump to exercise: ${jumpLabel}`}
             >
               <ListMusic className="w-3.5 h-3.5 shrink-0 text-primary" />
-              <span className="truncate text-xs">
-                {currentMapping
-                  ? currentMapping.label || currentMapping.exerciseId || `p.${currentMapping.pageStart}`
-                  : 'Jump to exercise'}
+              <span className="truncate text-xs" title={jumpLabel}>
+                {jumpLabel}
               </span>
               <ChevronDown className="w-3.5 h-3.5 shrink-0 text-muted-foreground" />
               {pageMappings.length > 1 && (
@@ -268,7 +276,7 @@ const ReaderToolbar: React.FC<ReaderToolbarProps> = ({
                   )}
                 >
                   <span className="shrink-0 tabular-nums text-muted-foreground">p.{mapping.pageStart}</span>
-                  <span className="truncate">{mapping.label || mapping.exerciseId || 'Unlabelled'}</span>
+                  <span className="truncate" title={mapping.label || mapping.exerciseId || 'Unlabelled'}>{mapping.label || mapping.exerciseId || 'Unlabelled'}</span>
                   {pageMappings.some((m) => m.id === mapping.id) && (
                     <span className="ml-auto shrink-0 text-[9px] font-black uppercase tracking-wider text-primary">
                       Here
@@ -283,8 +291,9 @@ const ReaderToolbar: React.FC<ReaderToolbarProps> = ({
         <Button
           variant="ghost"
           size="icon"
-          className="h-9 w-9 shrink-0"
+          className="h-10 w-10 shrink-0"
           onClick={onNextExercise}
+          disabled={!canNextExercise}
           aria-label="Next exercise"
           title="Next exercise"
         >
@@ -293,13 +302,15 @@ const ReaderToolbar: React.FC<ReaderToolbarProps> = ({
       </div>
     )}
 
-    <div className="ml-auto flex items-center gap-1.5">
+    <div className="ml-auto flex shrink-0 items-center gap-1.5">
       {/* Layout toggle - visible */}
       <Button
         variant={layout === 'horizontal' ? 'default' : 'outline'}
         size="sm"
-        className="h-9 gap-1.5 font-bold focus-scale"
+        className="h-10 gap-1.5 font-bold focus-scale"
         onClick={() => onLayoutChange(layout === 'horizontal' ? 'vertical' : 'horizontal')}
+        aria-label={layout === 'horizontal' ? 'Switch to vertical scroll' : 'Switch to horizontal pages'}
+        aria-pressed={layout === 'vertical'}
         title={layout === 'horizontal' ? 'Switch to vertical scroll' : 'Switch to horizontal pages'}
       >
         {layout === 'horizontal' ? <Columns2 className="w-3.5 h-3.5" /> : <Rows2 className="w-3.5 h-3.5" />}
@@ -310,18 +321,19 @@ const ReaderToolbar: React.FC<ReaderToolbarProps> = ({
           <Button
             variant="secondary"
             size="sm"
-            className="h-9 font-bold focus-scale"
+            className="h-10 font-bold focus-scale"
             disabled={!canBookmark}
+            aria-label={`Bookmark page ${pageNumber}`}
             onClick={onOpenBookmark}
           >
             <Bookmark className="w-3.5 h-3.5 sm:mr-1.5" />
             <span className="hidden sm:inline">Bookmark page {pageNumber}</span>
           </Button>
         </PopoverTrigger>
-        <PopoverContent align="end" className="w-72 space-y-3">
+        <PopoverContent align="end" className="max-h-[calc(100dvh-7rem)] w-[min(18rem,calc(100vw-2rem))] overflow-y-auto space-y-3">
           <div className="space-y-1.5">
             <div className="flex items-center gap-2">
-              <Label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+              <Label htmlFor="bookmark-exercise" className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
                 Exercise
               </Label>
               {bookmarkSuggested && (
@@ -331,8 +343,8 @@ const ReaderToolbar: React.FC<ReaderToolbarProps> = ({
               )}
             </div>
             <Select value={bookmarkExercise} onValueChange={onBookmarkExerciseChange}>
-              <SelectTrigger className="h-8 text-xs">
-                <SelectValue placeholder="Choose exercise (optional)" />
+              <SelectTrigger id="bookmark-exercise" className="h-10 w-full min-w-0 text-xs">
+                <SelectValue className="truncate" placeholder="Choose exercise (optional)" />
               </SelectTrigger>
               <SelectContent className="max-h-[280px]">
                 {options.map((option) => (
@@ -345,14 +357,15 @@ const ReaderToolbar: React.FC<ReaderToolbarProps> = ({
             </Select>
           </div>
           <div className="space-y-1.5">
-            <Label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+            <Label htmlFor="bookmark-label" className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
               Label
             </Label>
             <Input
+              id="bookmark-label"
               value={bookmarkLabel}
               onChange={(e) => onBookmarkLabelChange(e.target.value)}
               placeholder={bookmarkExercise ? 'Optional custom name' : 'e.g. Hanon No. 7'}
-              className="h-8 text-xs"
+              className="h-10 text-xs"
             />
           </div>
           {overlappingLabels.length > 0 && (
@@ -377,7 +390,7 @@ const ReaderToolbar: React.FC<ReaderToolbarProps> = ({
           <Button
             variant="ghost"
             size="icon"
-            className="h-9 w-9 text-muted-foreground"
+            className="h-10 w-10 text-muted-foreground"
             aria-label="View options"
             title="View options"
           >
@@ -431,7 +444,7 @@ const ReaderToolbar: React.FC<ReaderToolbarProps> = ({
       <Button
         variant="ghost"
         size="icon"
-        className="h-9 w-9 text-muted-foreground"
+        className="h-10 w-10 text-muted-foreground"
         onClick={onToggleFullscreen}
         aria-label={fullscreen ? 'Exit full screen reader' : 'Full screen reader'}
         title={fullscreen ? 'Exit full screen' : 'Full screen'}
@@ -443,9 +456,10 @@ const ReaderToolbar: React.FC<ReaderToolbarProps> = ({
         <Button
           variant="ghost"
           size="icon"
-          className="h-9 w-9 text-muted-foreground"
+          className="h-10 w-10 text-muted-foreground"
           onClick={onPanelToggle}
           aria-label="Toggle bookmarks panel"
+          aria-pressed={panelOpen}
           title="Toggle bookmarks panel"
         >
           <PanelRight

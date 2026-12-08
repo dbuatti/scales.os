@@ -1,6 +1,6 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CardContent } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
@@ -35,6 +35,16 @@ import DocumentCover from './DocumentCover';
 import ClipboardImport from './ClipboardImport';
 import ExerciseIndexDialog from './ExerciseIndexDialog';
 import Kbd from './Kbd';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import {
   Dialog,
   DialogContent,
@@ -104,6 +114,7 @@ const RepertoirePanel: React.FC = () => {
   } = useRepertoire();
 
   const [selectedDocId, setSelectedDocId] = useState<string | null>(null);
+  const [pendingDeleteDoc, setPendingDeleteDoc] = useState<SavedDocument | null>(null);
   const [localDocumentId, setLocalDocumentId] = useState<string | null>(null);
   const [localTitle, setLocalTitle] = useState<string | null>(null);
   const [source, setSource] = useState<string | null>(null);
@@ -337,7 +348,12 @@ const RepertoirePanel: React.FC = () => {
           }
         }
       });
-      showSuccess(`Imported ${files.filter(f => f.type === 'pdf').length} PDF placeholders.`);
+      const importableCount = files.filter(f => f.type === 'pdf' && f.data && f.file).length;
+      if (importableCount === 0) {
+        showError('No PDF files were attached, so nothing was imported.');
+      } else {
+        showSuccess(`Imported ${importableCount} PDF placeholder${importableCount === 1 ? '' : 's'}.`);
+      }
     },
     [activeDocumentId, pageCount],
   );
@@ -374,10 +390,16 @@ const RepertoirePanel: React.FC = () => {
     loadDocument(doc);
   };
 
-  const handleDeleteDocument = async (doc?: SavedDocument) => {
+  const handleDeleteDocument = (doc?: SavedDocument) => {
     const target = doc ?? selectedDoc;
     if (!target) return;
-    if (!window.confirm(`Delete "${target.title}" and its mappings?`)) return;
+    setPendingDeleteDoc(target);
+  };
+
+  const confirmDeleteDocument = async () => {
+    const target = pendingDeleteDoc;
+    if (!target) return;
+    setPendingDeleteDoc(null);
     await deleteDocument(target);
     if (getLastOpenedDocumentId() === target.id) clearLastOpenedDocumentId();
     if (target.id === selectedDoc?.id) handleSelectDocument('');
@@ -565,10 +587,14 @@ const RepertoirePanel: React.FC = () => {
         direction === -1
           ? [...pages].reverse().find((p) => p < currentPage)
           : pages.find((p) => p > currentPage);
-      navigatePage(target ?? pages[0]);
+      if (target === undefined) return;
+      navigatePage(target);
     },
     [sortedMappings, currentPage, navigatePage],
   );
+
+  const canPreviousExercise = sortedMappings.some((m) => m.pageStart < currentPage);
+  const canNextExercise = sortedMappings.some((m) => m.pageStart > currentPage);
 
   useEffect(() => {
     if (!pendingNavigation) return;
@@ -622,7 +648,11 @@ const RepertoirePanel: React.FC = () => {
         return;
       }
       if (e.key === 'Escape') {
-        setShowIndex(false);
+        if (showIndex) {
+          setShowIndex(false);
+        } else if (fullscreen) {
+          setFullscreen(false);
+        }
       } else if (e.key === 'l' || e.key === 'L') {
         e.preventDefault();
         setLayout((prev) => (prev === 'horizontal' ? 'vertical' : 'horizontal'));
@@ -651,7 +681,7 @@ const RepertoirePanel: React.FC = () => {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [source, pageCount, currentPage, navigatePage, jumpToAdjacentMapping, zoomIn, zoomOut, zoomReset]);
+  }, [source, pageCount, currentPage, navigatePage, jumpToAdjacentMapping, zoomIn, zoomOut, zoomReset, showIndex, fullscreen]);
 
   const activeLabel = currentMapping?.label || currentMapping?.exerciseId || 'No exercise mapped';
   const activeTargetBpm = currentMapping?.targetBpm ?? currentBPM;
@@ -917,7 +947,7 @@ const RepertoirePanel: React.FC = () => {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="absolute right-10 top-1.5 h-7 w-7 bg-background/80 text-muted-foreground opacity-100 shadow-sm backdrop-blur transition-all duration-150 hover:bg-background hover:text-primary sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+                      className="absolute right-12 top-1.5 h-9 w-9 bg-background/80 text-muted-foreground opacity-100 shadow-sm backdrop-blur transition-all duration-150 hover:bg-background hover:text-primary sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
                       onClick={(e) => {
                         e.stopPropagation();
                         openRenameDialog(doc);
@@ -930,7 +960,7 @@ const RepertoirePanel: React.FC = () => {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="absolute right-1.5 top-1.5 h-7 w-7 bg-background/80 text-muted-foreground opacity-100 shadow-sm backdrop-blur transition-all duration-150 hover:bg-background hover:text-destructive sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+                      className="absolute right-1.5 top-1.5 h-9 w-9 bg-background/80 text-muted-foreground opacity-100 shadow-sm backdrop-blur transition-all duration-150 hover:bg-background hover:text-destructive sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
                       onClick={(e) => {
                         e.stopPropagation();
                         void handleDeleteDocument(doc);
@@ -942,7 +972,7 @@ const RepertoirePanel: React.FC = () => {
                     </Button>
                   </div>
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-bold leading-tight">
+                    <p className="line-clamp-2 text-sm font-bold leading-tight" title={formatDocumentTitle(doc.title)}>
                       {formatDocumentTitle(doc.title)}
                     </p>
                     <p className="text-xs tabular-nums text-muted-foreground">
@@ -1039,6 +1069,8 @@ const RepertoirePanel: React.FC = () => {
                 onJumpPage={navigatePage}
                 onPreviousExercise={() => jumpToAdjacentMapping(-1)}
                 onNextExercise={() => jumpToAdjacentMapping(1)}
+                canPreviousExercise={canPreviousExercise}
+                canNextExercise={canNextExercise}
                 canBookmark
                 bookmarkOpen={bookmarkOpen}
                 onBookmarkOpenChange={setBookmarkOpen}
@@ -1084,7 +1116,7 @@ const RepertoirePanel: React.FC = () => {
                 scrollClassName={
                   fullscreen
                     ? 'h-full min-h-0 rounded-none border-0 bg-transparent'
-                    : 'h-[calc(100vh-15rem)] min-h-[520px]'
+                    : 'h-[calc(100vh-15rem)] min-h-[420px] sm:min-h-[520px]'
                 }
               />
             </Suspense>
@@ -1138,6 +1170,7 @@ const RepertoirePanel: React.FC = () => {
                 )}
               </div>
 
+              {sidebarOpen && (
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-3">
                   <p className="text-sm font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-2">
@@ -1161,7 +1194,7 @@ const RepertoirePanel: React.FC = () => {
                   </p>
                 ) : (
                   <ScrollArea
-                    className={sidebarOpen ? 'max-h-[calc(100vh-22rem)] pr-3' : 'max-h-[420px] pr-3'}
+                    className="pr-3 lg:max-h-[calc(100vh-22rem)]"
                   >
                     <div className="space-y-3">
                       {mappings.map((mapping) => (
@@ -1182,6 +1215,7 @@ const RepertoirePanel: React.FC = () => {
                   </ScrollArea>
                 )}
               </div>
+              )}
             </aside>
           )}
         </div>
@@ -1226,7 +1260,7 @@ const RepertoirePanel: React.FC = () => {
       )}
 
       <Dialog open={clipboardImportOpen} onOpenChange={setClipboardImportOpen}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto rounded-xl sm:max-w-2xl">
+        <DialogContent className="max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] overflow-y-auto rounded-xl sm:max-w-2xl">
           {clipboardImportOpen && (
             <ClipboardImport
               onImport={handleClipboardImport}
@@ -1242,7 +1276,7 @@ const RepertoirePanel: React.FC = () => {
           if (!open) setRenamingDoc(null);
         }}
       >
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="font-display text-2xl tracking-tight">Rename book</DialogTitle>
             <DialogDescription className="text-sm leading-relaxed">
@@ -1271,7 +1305,7 @@ const RepertoirePanel: React.FC = () => {
       </Dialog>
 
       <Dialog open={limitDialogOpen} onOpenChange={setLimitDialogOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="font-display text-2xl tracking-tight">
               Two books is the free limit
@@ -1299,9 +1333,9 @@ const RepertoirePanel: React.FC = () => {
         <Dialog open={Boolean(uploadPendingDoc)} onOpenChange={(open) => {
           if (!open) setUploadPendingDoc(null);
         }}>
-          <DialogContent className="sm:max-w-md">
+          <DialogContent className="w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md">
             <DialogHeader>
-              <DialogTitle className="font-display text-2xl tracking-tight">
+              <DialogTitle className="pr-10 font-display text-2xl tracking-tight">
                 Upload a PDF for {formatDocumentTitle(uploadPendingDoc.title)}
               </DialogTitle>
               <DialogDescription className="text-sm leading-relaxed">
@@ -1342,6 +1376,26 @@ const RepertoirePanel: React.FC = () => {
           </DialogContent>
         </Dialog>
       )}
+
+      <AlertDialog open={pendingDeleteDoc !== null} onOpenChange={(isOpen) => { if (!isOpen) setPendingDeleteDoc(null); }}>
+        <AlertDialogContent className="w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete book?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Delete &ldquo;{pendingDeleteDoc?.title}&rdquo; and its page mappings? This cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className={buttonVariants({ variant: 'destructive' })}
+              onClick={() => void confirmDeleteDocument()}
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </CardContent>
   );
 };

@@ -1,7 +1,8 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
 import { ArrowRight, Sparkles, AlertTriangle, Clock, RotateCcw } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { cn, getScaleFamilyClasses, type ScaleFamily } from '@/lib/utils';
+import HandPill from './HandPill';
 
 interface PracticeFocusCardProps {
   title: string;
@@ -20,6 +21,10 @@ interface PracticeFocusCardProps {
   /** Review item indicator */
   isReview?: boolean;
   daysOverdue?: number;
+  /** Hybrid colour coding: scale family wash + coloured type word. */
+  family?: ScaleFamily;
+  /** Hybrid colour coding: hand pill (L / R / L+R). Meta should omit the hand segment when set. */
+  handConfig?: string;
 }
 
 /** The landing view: one exercise, one tempo, one obvious next action. */
@@ -37,16 +42,24 @@ const PracticeFocusCard: React.FC<PracticeFocusCardProps> = ({
   recentlyPracticed,
   isReview,
   daysOverdue,
-}) => (
-  <section className="relative overflow-hidden rounded-2xl border border-primary/15 bg-primary/[0.06] px-6 py-7 shadow-sm sm:px-8 sm:py-9">
+  family,
+  handConfig,
+}) => {
+  const familyTone = family ? getScaleFamilyClasses(family) : null;
+  const titleParts = title.split(' ');
+  const keyPart = titleParts[0];
+  const typePart = titleParts.slice(1).join(' ');
+
+  return (
+  <section className={cn('relative overflow-hidden rounded-2xl border border-primary/15 bg-primary/[0.06] px-6 py-7 shadow-sm sm:px-8 sm:py-9', familyTone?.wash)}>
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute -right-24 -top-28 size-72 rounded-full bg-primary/10 blur-3xl"
+      className={cn('pointer-events-none absolute -right-24 -top-28 size-72 rounded-full bg-primary/10 blur-3xl', familyTone?.blob)}
     />
     <div className="relative flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
       <div className="min-w-0 space-y-4">
         <div className="flex flex-wrap items-center gap-3">
-          <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-primary">
+          <p className={cn('text-[11px] font-bold uppercase tracking-[0.22em] text-primary', familyTone?.eyebrow)}>
             {isReview ? "Review due" : "Today's focus"}
           </p>
           {isReview && (
@@ -69,9 +82,18 @@ const PracticeFocusCard: React.FC<PracticeFocusCardProps> = ({
         </div>
         <div className="space-y-2">
           <h2 className="font-display text-4xl leading-[1.05] tracking-[-0.02em] text-foreground sm:text-5xl">
-            {title}
+            {familyTone && typePart ? (
+              <>
+                {keyPart} <span className={familyTone.word}>{typePart}</span>
+              </>
+            ) : (
+              title
+            )}
           </h2>
-          <p className="text-sm font-medium text-muted-foreground sm:text-base">{meta}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-sm font-medium text-muted-foreground sm:text-base">{meta}</p>
+            {handConfig && <HandPill handConfig={handConfig} />}
+          </div>
         </div>
         
         {/* Plateau warning */}
@@ -97,7 +119,7 @@ const PracticeFocusCard: React.FC<PracticeFocusCardProps> = ({
             size="sm"
             onClick={onLoadSuggestion}
             disabled={isEngagingSuggestion}
-            className="h-9 gap-2 border-primary/20 bg-background/70 px-3 text-xs font-bold text-primary hover:bg-background hover:text-primary focus-scale"
+            className="h-auto min-h-10 max-w-full whitespace-normal border-primary/20 bg-background/70 px-3 py-2 text-left text-xs font-bold text-primary hover:bg-background hover:text-primary focus-scale"
           >
             <Sparkles className="size-3.5" />
             Use suggested: {suggestionLabel}
@@ -125,6 +147,7 @@ const PracticeFocusCard: React.FC<PracticeFocusCardProps> = ({
       </div>
     </div>
   </section>
-);
+  );
+};
 
 export default PracticeFocusCard;

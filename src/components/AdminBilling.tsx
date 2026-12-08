@@ -98,7 +98,7 @@ const AdminBilling: React.FC = () => {
           <Button
             variant="ghost"
             size="sm"
-            className="h-7 px-2 text-[11px] font-bold text-muted-foreground hover:text-primary"
+            className="h-10 px-3 text-[11px] font-bold text-muted-foreground hover:text-primary"
             onClick={() => {
               void profiles.refetch();
               void waitlist.refetch();
@@ -132,7 +132,7 @@ const AdminBilling: React.FC = () => {
                   value={row.plan}
                   onValueChange={(value) => updatePlan.mutate({ id: row.id, plan: value as Plan })}
                 >
-                  <SelectTrigger className="h-8 w-28 text-xs font-bold">
+                  <SelectTrigger className="h-9 w-28 text-xs font-bold">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

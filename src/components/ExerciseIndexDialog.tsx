@@ -28,7 +28,7 @@ const ExerciseIndexDialog: React.FC<ExerciseIndexDialogProps> = ({
   onSelect,
 }) => (
   <Dialog open={open} onOpenChange={onOpenChange}>
-    <DialogContent className="flex max-h-[80vh] flex-col gap-0 overflow-hidden rounded-xl p-0 sm:max-w-lg">
+    <DialogContent className="flex max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] flex-col gap-0 overflow-hidden rounded-xl p-0 sm:max-w-lg">
       <DialogHeader className="border-b border-border/60 px-5 py-4 text-left">
         <DialogTitle className="flex items-center gap-2 text-base font-bold tracking-tight">
           <span className="rounded-lg bg-primary/10 p-1.5 text-primary">
@@ -62,7 +62,7 @@ const ExerciseIndexDialog: React.FC<ExerciseIndexDialogProps> = ({
                   {mapping.pageStart}
                 </div>
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-bold text-foreground">
+                  <p className="truncate text-sm font-bold text-foreground" title={mapping.label || mapping.exerciseId || `Page ${mapping.pageStart}`}>
                     {mapping.label || mapping.exerciseId || `Page ${mapping.pageStart}`}
                   </p>
                   <p className="text-xs text-muted-foreground">

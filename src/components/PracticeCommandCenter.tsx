@@ -3,7 +3,7 @@
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { useScales, NextFocus } from '@/context/ScalesContext';
 import ScalePracticePanel from './ScalePracticePanel';
-import { cn } from '@/lib/utils';
+import { cn, getScaleFamily } from '@/lib/utils';
 import { useGlobalBPM } from '@/context/GlobalBPMContext';
 import { Link, useNavigate } from 'react-router-dom';
 import PracticeSummaryPanel from './PracticeSummaryPanel';
@@ -137,6 +137,11 @@ const PracticeCommandCenter: React.FC = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [handleBpmChange, activeLogSnapshotFunction]);
 
+  const handleEditGoal = useCallback(() => {
+    setGoalDraft(String(weeklyGoal));
+    setGoalOpen(true);
+  }, [weeklyGoal]);
+
   const scrollToSetup = useCallback(() => {
     window.setTimeout(() => {
       document.getElementById('practice-modes')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -214,6 +219,15 @@ const PracticeCommandCenter: React.FC = () => {
       : 'Method book exercise'
     : 'Pick a key and scale below to begin';
 
+  // Hybrid colour coding: family wash + hand pill on the focus card.
+  // Only from the active scale item, so method-book exercise titles are never washed.
+  const focusFamily = activePracticeItem?.type === 'scale' ? getScaleFamily(activePracticeItem.scaleType) : undefined;
+  const focusHandConfig = activePracticeItem?.type === 'scale' ? activePracticeItem.handConfig : undefined;
+  const focusMetaForCard =
+    activePracticeItem?.type === 'scale'
+      ? `${activePracticeItem.articulation} · ${activePracticeItem.octaves}`
+      : focusMeta;
+
   const overallBestBpm = Math.max(
     0,
     ...Object.values(scaleMasteryBPMMap),
@@ -274,7 +288,9 @@ const PracticeCommandCenter: React.FC = () => {
       {isPracticeMode && (
         <PracticeModePanel
           title={focusTitle}
-          meta={focusMeta}
+          meta={focusMetaForCard}
+          family={focusFamily}
+          handConfig={focusHandConfig}
           currentBpm={currentBPM}
           targetBpm={targetBpm}
           exerciseBestBpm={exerciseBestBpm}
@@ -294,7 +310,9 @@ const PracticeCommandCenter: React.FC = () => {
       <div className={cn('space-y-5 md:space-y-6', isPracticeMode && 'hidden')}>
         <PracticeFocusCard
           title={focusTitle}
-          meta={focusMeta}
+          meta={focusMetaForCard}
+          family={focusFamily}
+          handConfig={focusHandConfig}
           bpm={currentBPM}
           targetBpm={targetBpm}
           onStart={startPractice}
@@ -365,13 +383,14 @@ const PracticeCommandCenter: React.FC = () => {
           streak={streak.current_streak}
           overallBestBpm={overallBestBpm || currentBPM}
           weeklyGoal={weeklyGoal}
+          onEditGoal={handleEditGoal}
         />
 
         <OnboardingChecklist />
       </div>
 
       <Dialog open={goalOpen} onOpenChange={setGoalOpen}>
-        <DialogContent className="sm:max-w-sm">
+        <DialogContent className="w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-sm">
           <DialogHeader>
             <DialogTitle className="font-display text-2xl tracking-tight">Weekly goal</DialogTitle>
             <DialogDescription className="text-sm leading-relaxed">

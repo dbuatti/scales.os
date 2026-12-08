@@ -49,8 +49,8 @@ const Thumbnail: React.FC<ThumbnailProps> = ({ pdf, page, active, onSelect }) =>
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       canvas.width = Math.floor(viewport.width * dpr);
       canvas.height = Math.floor(viewport.height * dpr);
-      canvas.style.width = `${viewport.width}px`;
-      canvas.style.height = `${viewport.height}px`;
+      canvas.style.width = '100%';
+      canvas.style.height = 'auto';
 
       const task = pageProxy.render({
         canvasContext: context,
@@ -73,6 +73,8 @@ const Thumbnail: React.FC<ThumbnailProps> = ({ pdf, page, active, onSelect }) =>
     <button
       type="button"
       onClick={onSelect}
+      aria-label={`Go to page ${page}${active ? ', current page' : ''}`}
+      aria-current={active || undefined}
       className={cn(
         'relative w-full shrink-0 rounded-md border bg-white p-1  transition-colors',
         active

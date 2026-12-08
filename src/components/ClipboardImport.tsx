@@ -21,6 +21,8 @@ export const ClipboardImport: React.FC<ClipboardImportProps> = ({ onImport, onCl
   const [isProcessing, setIsProcessing] = useState(false);
   const [bpmDecisions, setBpmDecisions] = useState<Record<string, { goalBPM: number; milestones: number[] }>>({});
   const [showBPMDialog, setShowBPMDialog] = useState<ImportedFile | null>(null);
+  const [bpmDraftGoal, setBpmDraftGoal] = useState<number | null>(null);
+  const [bpmDraftMilestones, setBpmDraftMilestones] = useState<number[]>([]);
 
   const handlePaste = useCallback(async (e: React.ClipboardEvent) => {
     e.preventDefault();
@@ -96,9 +98,13 @@ export const ClipboardImport: React.FC<ClipboardImportProps> = ({ onImport, onCl
 
   const openBPMDialog = useCallback((file: ImportedFile) => {
     if (file.bpmCandidates.length > 1) {
+      const highest = file.bpmCandidates[file.bpmCandidates.length - 1];
+      const existing = bpmDecisions[file.name];
+      setBpmDraftGoal(existing?.goalBPM ?? highest);
+      setBpmDraftMilestones(existing?.milestones ?? file.bpmCandidates.filter(b => b !== highest));
       setShowBPMDialog(file);
     }
-  }, []);
+  }, [bpmDecisions]);
 
   const confirmImport = useCallback(() => {
     // Create placeholder mappings for PDFs
@@ -133,6 +139,7 @@ export const ClipboardImport: React.FC<ClipboardImportProps> = ({ onImport, onCl
   }, [importedFiles, bpmDecisions, onImport, onClose]);
 
   const pdfFiles = importedFiles.filter(f => f.type === 'pdf');
+  const importablePdfFiles = pdfFiles.filter(f => f.data && f.file);
   const audioFiles = importedFiles.filter(f => f.type === 'audio');
   const hasBPMDecisionsPending = pdfFiles.some(f => f.bpmCandidates.length > 1 && !bpmDecisions[f.name]);
 
@@ -239,7 +246,7 @@ export const ClipboardImport: React.FC<ClipboardImportProps> = ({ onImport, onCl
                     <div className="flex items-center gap-3 min-w-0 flex-1">
                       <FileText className="w-5 h-5 text-primary shrink-0" />
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-medium">{file.name}</p>
+                        <p className="truncate text-sm font-medium" title={file.name}>{file.name}</p>
                         <p className="text-xs text-muted-foreground">
                           {Math.round(file.size / 1024)} KB
                           {file.bpmCandidates.length > 0 && (
@@ -259,20 +266,20 @@ export const ClipboardImport: React.FC<ClipboardImportProps> = ({ onImport, onCl
                       </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
-                      {file.bpmCandidates.length > 1 && !bpmDecisions[file.name] && (
+                      {file.bpmCandidates.length > 1 && (
                         <Button
                           variant="outline"
                           size="sm"
-                          className="h-8 text-xs"
+                          className="h-10 text-xs"
                           onClick={() => openBPMDialog(file)}
                         >
-                          Set BPMs
+                          {bpmDecisions[file.name] ? 'Edit BPMs' : 'Set BPMs'}
                         </Button>
                       )}
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                        className="h-9 w-9 text-muted-foreground hover:text-destructive"
                         onClick={() => setImportedFiles(prev => prev.filter(f => f.name !== file.name))}
                         title="Remove PDF"
                         aria-label={`Remove ${file.name}`}
@@ -298,7 +305,7 @@ export const ClipboardImport: React.FC<ClipboardImportProps> = ({ onImport, onCl
                     <div className="flex items-center gap-3 min-w-0 flex-1">
                       <Music2 className="w-5 h-5 text-success shrink-0" />
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-medium">{file.name}</p>
+                        <p className="truncate text-sm font-medium" title={file.name}>{file.name}</p>
                         <p className="text-xs text-muted-foreground">
                           {file.bpmCandidates.length > 0 && (
                             <span className="font-bold text-success">
@@ -311,7 +318,7 @@ export const ClipboardImport: React.FC<ClipboardImportProps> = ({ onImport, onCl
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                      className="h-9 w-9 text-muted-foreground hover:text-destructive"
                       onClick={() => setImportedFiles(prev => prev.filter(f => f.name !== file.name))}
                       title="Remove audio file"
                       aria-label={`Remove ${file.name}`}
@@ -325,14 +332,15 @@ export const ClipboardImport: React.FC<ClipboardImportProps> = ({ onImport, onCl
 
             {/* BPM decision dialog */}
             <Dialog open={!!showBPMDialog} onOpenChange={(open) => !open && setShowBPMDialog(null)}>
-              <DialogContent className="rounded-xl sm:max-w-md">
+              <DialogContent className="max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] overflow-y-auto rounded-xl sm:max-w-md">
                 {showBPMDialog && (() => {
                   const candidates = showBPMDialog.bpmCandidates;
                   const highest = candidates[candidates.length - 1];
+                  const draftGoal = bpmDraftGoal ?? highest;
                   return (
                     <>
                       <DialogHeader className="text-left">
-                        <DialogTitle className="text-base font-bold tracking-tight">
+                        <DialogTitle className="pr-10 text-base font-bold tracking-tight">
                           Set BPMs for &ldquo;{showBPMDialog.name}&rdquo;
                         </DialogTitle>
                         <DialogDescription className="text-xs">
@@ -341,17 +349,18 @@ export const ClipboardImport: React.FC<ClipboardImportProps> = ({ onImport, onCl
                       </DialogHeader>
                       <div className="space-y-4">
                         <div className="space-y-1.5">
-                          <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                          <Label htmlFor="bpm-goal-select" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                             Goal BPM (highest)
                           </Label>
                           <Select
+                            value={String(draftGoal)}
                             onValueChange={(value) => {
                               const goal = parseInt(value, 10);
-                              const milestones = candidates.filter(b => b !== goal);
-                              handleBPMDecision(showBPMDialog.name, goal, milestones);
+                              setBpmDraftGoal(goal);
+                              setBpmDraftMilestones((prev) => prev.filter(b => b !== goal));
                             }}
                           >
-                            <SelectTrigger className="h-9">
+                            <SelectTrigger id="bpm-goal-select" className="h-10 w-full">
                               <SelectValue placeholder={`${highest} BPM (highest)`} />
                             </SelectTrigger>
                             <SelectContent>
@@ -368,27 +377,46 @@ export const ClipboardImport: React.FC<ClipboardImportProps> = ({ onImport, onCl
                             Milestone BPMs (optional)
                           </Label>
                           <div className="flex flex-wrap gap-1.5">
-                            {candidates.filter(b => b !== highest).map((bpm) => (
-                              <Button
-                                key={bpm}
-                                type="button"
-                                variant="secondary"
-                                size="sm"
-                                className="h-8 bg-primary/10 text-xs font-bold text-primary hover:bg-primary/20"
-                                onClick={() => {
-                                  const milestones = candidates.filter(b => b !== highest && b !== bpm);
-                                  handleBPMDecision(showBPMDialog.name, highest, milestones);
-                                }}
-                              >
-                                {bpm} BPM
-                              </Button>
-                            ))}
+                            {candidates.filter(b => b !== draftGoal).map((bpm) => {
+                              const active = bpmDraftMilestones.includes(bpm);
+                              return (
+                                <Button
+                                  key={bpm}
+                                  type="button"
+                                  variant={active ? 'default' : 'secondary'}
+                                  size="sm"
+                                  aria-pressed={active}
+                                  className="h-10 text-xs font-bold"
+                                  onClick={() => {
+                                    setBpmDraftMilestones((prev) =>
+                                      active ? prev.filter(b => b !== bpm) : [...prev, bpm].sort((a, b) => a - b),
+                                    );
+                                  }}
+                                >
+                                  {bpm} BPM
+                                </Button>
+                              );
+                            })}
                           </div>
                         </div>
                       </div>
-                      <Button variant="secondary" className="w-full" onClick={() => setShowBPMDialog(null)}>
-                        Cancel
-                      </Button>
+                      <div className="flex gap-2">
+                        <Button variant="outline" className="h-10 flex-1" onClick={() => setShowBPMDialog(null)}>
+                          Cancel
+                        </Button>
+                        <Button
+                          className="h-10 flex-1 font-bold"
+                          onClick={() =>
+                            handleBPMDecision(
+                              showBPMDialog.name,
+                              draftGoal,
+                              bpmDraftMilestones.filter(b => b !== draftGoal),
+                            )
+                          }
+                        >
+                          Confirm BPMs
+                        </Button>
+                      </div>
                     </>
                   );
                 })()}
@@ -399,11 +427,17 @@ export const ClipboardImport: React.FC<ClipboardImportProps> = ({ onImport, onCl
 
         {/* Confirm button */}
         {importedFiles.length > 0 && (
+          <>
+          {pdfFiles.length > 0 && importablePdfFiles.length === 0 && (
+            <p className="rounded-lg border border-warning/30 bg-warning/5 px-3 py-2 text-xs text-warning">
+              These are listing entries only — attach the actual PDFs (paste or choose files) before importing.
+            </p>
+          )}
           <Button
             className="w-full"
             size="lg"
             onClick={confirmImport}
-            disabled={isProcessing || hasBPMDecisionsPending}
+            disabled={isProcessing || hasBPMDecisionsPending || importablePdfFiles.length === 0}
           >
             {isProcessing ? (
               <>
@@ -418,10 +452,11 @@ export const ClipboardImport: React.FC<ClipboardImportProps> = ({ onImport, onCl
             ) : (
               <>
                 <CheckCircle className="w-4 h-4 mr-2" />
-                Create Placeholders & Import ({pdfFiles.length} PDFs)
+                Create Placeholders & Import ({importablePdfFiles.length} PDFs)
               </>
             )}
           </Button>
+          </>
         )}
 
         {importedFiles.length === 0 && !isProcessing && (

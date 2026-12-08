@@ -99,14 +99,14 @@ const DeleteAccountButton: React.FC<DeleteAccountButtonProps> = ({ onDeleted }) 
   return (
     <AlertDialog open={open} onOpenChange={setOpenSafely}>
       <AlertDialogTrigger asChild>
-        <Button variant="destructive" size="sm" className="w-full font-bold">
+        <Button variant="destructive" size="sm" className="h-10 w-full font-bold">
           <Trash2 className="mr-2 size-4" />
-          Delete my Scales account
+          Delete my Scales data
         </Button>
       </AlertDialogTrigger>
-      <AlertDialogContent>
+      <AlertDialogContent className="w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <AlertDialogHeader>
-          <AlertDialogTitle>Delete your Scales account?</AlertDialogTitle>
+          <AlertDialogTitle>Delete your Scales data?</AlertDialogTitle>
           <AlertDialogDescription asChild>
             <div className="space-y-3 text-sm text-muted-foreground">
               <p>

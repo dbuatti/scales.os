@@ -36,7 +36,7 @@ interface KeyboardShortcutsProps {
 
 const KeyboardShortcuts: React.FC<KeyboardShortcutsProps> = ({ open, onOpenChange }) => {
   const content = (
-    <DialogContent className="sm:max-w-[420px]">
+    <DialogContent className="w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-[420px]">
       <DialogHeader>
         <DialogTitle className="flex items-center gap-2">
           <Command className="h-5 w-5" />

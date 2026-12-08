@@ -32,14 +32,14 @@ const InstallAppButton: React.FC = () => {
         variant="ghost"
         size="sm"
         onClick={onClick}
-        className="h-7 gap-1.5 px-2 text-xs font-semibold text-muted-foreground hover:text-foreground"
+        className="min-h-10 gap-1.5 px-2 text-xs font-semibold text-muted-foreground hover:text-foreground"
       >
         <Download className="size-3.5" />
         Install app
       </Button>
 
       <Dialog open={iosOpen} onOpenChange={setIosOpen}>
-        <DialogContent className="sm:max-w-sm">
+        <DialogContent className="w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-sm">
           <DialogHeader>
             <DialogTitle className="font-display text-2xl tracking-tight">
               Install Scales on your iPad

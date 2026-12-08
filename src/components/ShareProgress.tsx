@@ -65,7 +65,7 @@ const ShareProgress: React.FC<ShareProgressProps> = ({ className }) => {
       onClick={handleShare}
       variant="outline"
       size="sm"
-      className={cn('flex items-center gap-2 text-[11px] font-bold text-muted-foreground hover:text-primary focus-scale', className)}
+      className={cn('flex h-10 items-center gap-2 text-[11px] font-bold text-muted-foreground hover:text-primary focus-scale', className)}
     >
       {copied ? (
         <CheckCircle className="h-3.5 w-3.5 text-success" />

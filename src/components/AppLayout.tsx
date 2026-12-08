@@ -79,7 +79,7 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children, headerRightContent, hea
                         {headerRightContent ? (
                             headerRightContent
                         ) : location.pathname === '/login' ? null : (
-                            <Button asChild variant="default" size="sm" className="font-semibold">
+                            <Button asChild variant="default" className="font-semibold">
                                 <Link to="/login">
                                     <User className="mr-2 size-4" aria-hidden="true" />
                                     Sign in
@@ -90,7 +90,7 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children, headerRightContent, hea
                 </div>
                 {headerTools && !isZenMode && (
                     <div className="border-t border-border/40 bg-background/95">
-                        <div className="mx-auto flex h-11 w-full max-w-6xl items-center gap-4 px-4 sm:px-6">
+                        <div className="mx-auto flex min-h-11 w-full max-w-6xl flex-wrap items-center gap-x-4 gap-y-1.5 px-4 py-1.5 sm:px-6">
                             {headerTools}
                         </div>
                     </div>
@@ -126,13 +126,13 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children, headerRightContent, hea
                             <p className="text-xs text-muted-foreground">Scales · Arpeggios · Method books</p>
                             <div className="flex flex-wrap items-center justify-center gap-3 pt-1 text-xs text-muted-foreground/70 md:justify-start">
                                 <InstallAppButton />
-                                <Link to="/privacy" className="transition-colors hover:text-foreground">Privacy</Link>
+                                <Link to="/privacy" className="inline-flex min-h-10 items-center px-1 transition-colors hover:text-foreground">Privacy</Link>
                                 <span aria-hidden="true">·</span>
-                                <Link to="/terms" className="transition-colors hover:text-foreground">Terms</Link>
+                                <Link to="/terms" className="inline-flex min-h-10 items-center px-1 transition-colors hover:text-foreground">Terms</Link>
                                 {contactHref && (
                                     <>
                                         <span aria-hidden="true">·</span>
-                                        <a href={contactHref} className="transition-colors hover:text-foreground">Contact</a>
+                                        <a href={contactHref} className="inline-flex min-h-10 items-center px-1 transition-colors hover:text-foreground">Contact</a>
                                     </>
                                 )}
                             </div>

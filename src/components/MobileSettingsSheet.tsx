@@ -7,6 +7,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
+import { LogOut } from 'lucide-react';
 import { useZenMode } from '@/context/ZenModeContext';
 import ClearPracticeDataButton from './ClearPracticeDataButton';
 import DeleteAccountButton from './DeleteAccountButton';
@@ -14,9 +15,10 @@ import DeleteAccountButton from './DeleteAccountButton';
 interface MobileSettingsSheetProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onLogout?: () => void;
 }
 
-const MobileSettingsSheet: React.FC<MobileSettingsSheetProps> = ({ open, onOpenChange }) => {
+const MobileSettingsSheet: React.FC<MobileSettingsSheetProps> = ({ open, onOpenChange, onLogout }) => {
   const { isZenMode, toggleZenMode } = useZenMode();
 
   return (
@@ -40,11 +42,27 @@ const MobileSettingsSheet: React.FC<MobileSettingsSheetProps> = ({ open, onOpenC
             variant={isZenMode ? 'default' : 'outline'}
             size="sm"
             onClick={toggleZenMode}
-            className="shrink-0 font-bold"
+            aria-label="Zen mode"
+            aria-pressed={isZenMode}
+            className="h-10 min-w-14 shrink-0 font-bold"
           >
             {isZenMode ? 'On' : 'Off'}
           </Button>
         </div>
+
+        {onLogout && (
+          <div className="mt-6 border-t border-border/60 pt-6">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onLogout}
+              className="h-10 w-full font-bold"
+            >
+              <LogOut className="mr-2 size-4" />
+              Log out
+            </Button>
+          </div>
+        )}
 
         <div className="mt-6 space-y-2 border-t border-border/60 pt-6">
           <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Danger zone</p>

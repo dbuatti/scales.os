@@ -132,18 +132,18 @@ const AuthenticatedShell: React.FC = () => {
             {userEmail || 'Your account'}
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => setDesktopSettingsOpen(true)} className="font-medium">
+          <DropdownMenuItem onSelect={() => setDesktopSettingsOpen(true)} className="min-h-10 font-medium">
             <Settings2 className="mr-2 h-4 w-4" />
             Settings
           </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => setShortcutsOpen(true)} className="font-medium">
+          <DropdownMenuItem onSelect={() => setShortcutsOpen(true)} className="min-h-10 font-medium">
             <Keyboard className="mr-2 h-4 w-4" />
             Keyboard shortcuts
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
             onSelect={handleLogout}
-            className="font-medium text-destructive focus:text-destructive"
+            className="min-h-10 font-medium text-destructive focus:text-destructive"
           >
             <LogOut className="mr-2 h-4 w-4" />
             Log out
@@ -169,16 +169,7 @@ const AuthenticatedShell: React.FC = () => {
         <span>Settings</span>
       </button>
 
-      <button
-        type="button"
-        onClick={handleLogout}
-        className="flex min-h-16 flex-1 flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground transition-colors hover:bg-muted/60 hover:text-destructive focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-      >
-        <LogOut className="w-5 h-5" />
-        <span>Logout</span>
-      </button>
-
-      <MobileSettingsSheet open={settingsOpen} onOpenChange={setSettingsOpen} />
+      <MobileSettingsSheet open={settingsOpen} onOpenChange={setSettingsOpen} onLogout={handleLogout} />
       <SettingsSheet open={desktopSettingsOpen} onOpenChange={setDesktopSettingsOpen} />
     </div>
   );

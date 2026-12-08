@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Flame, Timer, TrendingUp } from 'lucide-react';
+import { ArrowRight, Flame, Pencil, Timer, TrendingUp } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import type { PracticeLogEntry } from '@/context/ScalesContext';
 
@@ -9,6 +10,7 @@ interface PracticeProgressCardProps {
   streak: number;
   overallBestBpm: number;
   weeklyGoal: number;
+  onEditGoal?: () => void;
 }
 
 const minutesSince = (log: PracticeLogEntry[], since: number) =>
@@ -22,6 +24,7 @@ const PracticeProgressCard: React.FC<PracticeProgressCardProps> = ({
   streak,
   overallBestBpm,
   weeklyGoal,
+  onEditGoal,
 }) => {
   const startOfToday = new Date();
   startOfToday.setHours(0, 0, 0, 0);
@@ -43,7 +46,7 @@ const PracticeProgressCard: React.FC<PracticeProgressCardProps> = ({
         </div>
         <Link
           to="/progress"
-          className="shrink-0 text-xs font-bold text-primary transition-colors hover:text-primary/80"
+          className="inline-flex min-h-10 shrink-0 items-center text-xs font-bold text-primary transition-colors hover:text-primary/80"
         >
           View progress <ArrowRight className="ml-1 inline size-3.5" />
         </Link>
@@ -86,7 +89,22 @@ const PracticeProgressCard: React.FC<PracticeProgressCardProps> = ({
       <div className="mt-7 space-y-2.5 border-t border-border/60 pt-6">
         <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
           <span>This week</span>
-          <span className="tnum">{weekMinutes} / {weeklyGoal} min</span>
+          <span className="flex items-center gap-2">
+            <span className="tnum">{weekMinutes} / {weeklyGoal} min</span>
+            {onEditGoal && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={onEditGoal}
+                className="h-10 px-2 text-[11px] font-bold focus-scale"
+                aria-label="Edit weekly goal"
+              >
+                <Pencil className="mr-1 size-3.5" />
+                Edit
+              </Button>
+            )}
+          </span>
         </div>
         <Progress value={goalPercent} className="h-2" />
       </div>

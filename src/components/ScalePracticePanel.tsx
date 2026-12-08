@@ -12,7 +12,7 @@ import {
 import { useScales, NextFocus, type PracticeLogEntry } from '@/context/ScalesContext';
 import { showSuccess, showError } from '@/utils/toast';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { cn, shallowEqual, getHandColorClasses } from '@/lib/utils';
+import { cn, shallowEqual, getHandColorClasses, getHandDotClass, getScaleFamily, getScaleFamilyClasses, getScaleTypeColorClasses } from '@/lib/utils';
 import { Label } from '@/components/ui/label';
 import { useGlobalBPM, SNAPSHOT_DEBOUNCE_MS, ActivePracticeItem } from '@/context/GlobalBPMContext';
 import { nextGoalBPM, getConsistencyCount, CONSISTENCY_REQUIRED } from '@/lib/tempo';
@@ -25,21 +25,27 @@ interface PermutationSectionProps<T extends string> {
     onValueChange: (value: T) => void;
     icon: React.ReactNode;
     getItemClasses?: (option: T) => string;
+    /** Optional family dot shown beside the section title (hybrid colour coding). */
+    labelDotClass?: string;
 }
 
-const PermutationSection = <T extends string>({ title, description, options, selectedValue, onValueChange, icon, getItemClasses }: PermutationSectionProps<T>) => (
+const PermutationSection = <T extends string>({ title, description, options, selectedValue, onValueChange, icon, getItemClasses, labelDotClass }: PermutationSectionProps<T>) => (
     <div className="flex flex-col gap-4 py-2 transition-all duration-200">
         <div className="flex items-center gap-3">
             <div className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
                 {icon}
             </div>
             <div className="flex flex-col gap-0.5">
-                <Label className="text-sm font-bold tracking-tight text-foreground">{title}</Label>
+                <span className="flex items-center gap-2">
+                    {labelDotClass && <span aria-hidden="true" className={cn('size-2 shrink-0 rounded-full', labelDotClass)} />}
+                    <Label className="text-sm font-bold tracking-tight text-foreground">{title}</Label>
+                </span>
                 <p className="text-xs leading-snug text-muted-foreground">{description}</p>
             </div>
         </div>
         <ToggleGroup 
             type="single" 
+            aria-label={title}
             value={selectedValue} 
             onValueChange={(value) => value && onValueChange(value as T)}
             className="grid grid-cols-2 gap-2 sm:grid-cols-3"
@@ -49,7 +55,7 @@ const PermutationSection = <T extends string>({ title, description, options, sel
                     key={option}
                     value={option} 
                     className={cn(
-                        "h-10 w-full justify-center rounded-lg border border-transparent bg-muted/40 px-3 text-center text-xs font-bold text-foreground/80 transition-all hover:bg-muted hover:text-foreground data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:shadow-sm data-[state=on]:shadow-primary/25 focus-scale",
+                        "h-auto min-h-11 w-full justify-center whitespace-normal rounded-lg border border-transparent bg-muted/40 px-3 py-2 text-center text-xs font-bold leading-snug text-foreground/80 transition-all hover:bg-muted hover:text-foreground data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:shadow-sm data-[state=on]:shadow-primary/25 focus-scale",
                         getItemClasses?.(option)
                     )}
                 >
@@ -102,6 +108,7 @@ const ScalePracticePanel: React.FC<ScalePracticePanelProps> = ({
   const { markReviewed } = useScales();
   
   const lastSnapshotAtRef = useRef<number>(0);
+  const lastHandledQuickPickNonceRef = useRef<number>(0);
   
   const ALL_COMBINED_TYPES = useMemo(() => [...SCALE_TYPES, ...ARPEGGIO_TYPES], []);
   
@@ -127,8 +134,10 @@ const ScalePracticePanel: React.FC<ScalePracticePanelProps> = ({
   };
 
   const handleRandomize = () => {
+    const typePool = family === 'arpeggio' ? ARPEGGIO_TYPES : SCALE_TYPES;
     const randomKey = KEYS[Math.floor(Math.random() * KEYS.length)];
-    const randomType = ALL_COMBINED_TYPES[Math.floor(Math.random() * ALL_COMBINED_TYPES.length)];
+    const randomType = typePool[Math.floor(Math.random() * typePool.length)];
+    const effectiveKey = randomType === 'Chromatic' ? 'C' : randomKey;
     const randomArticulation = ARTICULATIONS[Math.floor(Math.random() * ARTICULATIONS.length)];
     const randomDirection = DIRECTION_TYPES[Math.floor(Math.random() * DIRECTION_TYPES.length)];
     const randomHand = HAND_CONFIGURATIONS[Math.floor(Math.random() * HAND_CONFIGURATIONS.length)];
@@ -136,7 +145,7 @@ const ScalePracticePanel: React.FC<ScalePracticePanelProps> = ({
     const randomAccent = ACCENT_DISTRIBUTIONS[Math.floor(Math.random() * ACCENT_DISTRIBUTIONS.length)];
     const randomOctave = OCTAVE_CONFIGURATIONS[Math.floor(Math.random() * OCTAVE_CONFIGURATIONS.length)];
 
-    setSelectedKey(randomKey);
+    setSelectedKey(effectiveKey);
     setSelectedType(randomType);
     setSelectedArticulation(randomArticulation);
     setSelectedDirection(randomDirection);
@@ -145,17 +154,19 @@ const ScalePracticePanel: React.FC<ScalePracticePanelProps> = ({
     setSelectedAccent(randomAccent);
     setSelectedOctaves(randomOctave);
     setIsPermutationManuallyAdjusted(true);
-    showSuccess(`Randomized: ${randomKey} ${randomType}!`);
+    showSuccess(`Randomized: ${effectiveKey} ${randomType}!`);
   };
 
+  // Consume each quick-pick nonce exactly once. Depending on selectedType here
+  // would snap every manual type change back to the family's first type.
   useEffect(() => {
     if (activeTab !== 'scales' || !quickPick) return;
+    if (quickPick.nonce === lastHandledQuickPickNonceRef.current) return;
+    lastHandledQuickPickNonceRef.current = quickPick.nonce;
     const options = quickPick.kind === 'arpeggio' ? ARPEGGIO_TYPES : SCALE_TYPES;
-    if (selectedType !== options[0]) {
-      setSelectedType(options[0]);
-    }
+    setSelectedType(options[0]);
     setIsPermutationManuallyAdjusted(true);
-  }, [quickPick, activeTab, selectedType, setIsPermutationManuallyAdjusted]);
+  }, [quickPick, activeTab, setIsPermutationManuallyAdjusted]);
 
   // An explicit "Use suggested" action must load the full permutation. It does
   // not go through quickPick, which only resets the family's default type.
@@ -437,8 +448,9 @@ const ScalePracticePanel: React.FC<ScalePracticePanelProps> = ({
                             variant="ghost"
                             size="sm"
                             onClick={handleRandomize}
-                            className="h-8 shrink-0 px-2 text-xs font-bold text-muted-foreground transition-colors hover:text-primary focus-scale"
+                            className="h-10 shrink-0 px-3 text-xs font-bold text-muted-foreground transition-colors hover:text-primary focus-scale"
                             title="Randomize the permutation"
+                            aria-label="Randomize the permutation"
                           >
                             <Shuffle className="mr-1.5 h-3.5 w-3.5" />
                             Randomize
@@ -447,9 +459,10 @@ const ScalePracticePanel: React.FC<ScalePracticePanelProps> = ({
 
                     <ToggleGroup 
                         type="single" 
+                        aria-label="Key"
                         value={selectedKey} 
                         onValueChange={(v) => v && setKeyAndAdjust(v as Key)}
-                        className="grid grid-cols-6 gap-2"
+                        className={isChromatic ? 'grid max-w-24 grid-cols-1 gap-2' : 'grid grid-cols-6 gap-2'}
                         disabled={isChromatic}
                     >
                         {availableKeys.map(key => (
@@ -458,6 +471,9 @@ const ScalePracticePanel: React.FC<ScalePracticePanelProps> = ({
                             </ToggleGroupItem>
                         ))}
                     </ToggleGroup>
+                    {isChromatic && (
+                        <p className="text-xs text-muted-foreground">Chromatic is written for C only, so the key is locked.</p>
+                    )}
                 </div>
 
                 <div className="flex flex-col gap-4 surface p-5">
@@ -465,13 +481,16 @@ const ScalePracticePanel: React.FC<ScalePracticePanelProps> = ({
                         <div className={cn('flex size-9 items-center justify-center rounded-lg', family === 'arpeggio' ? 'bg-folder-arpeggio/10 text-folder-arpeggio' : 'bg-folder-scale/10 text-folder-scale')}>
                             <Zap className="size-5" />
                         </div>
-                        <Label className="text-sm font-bold tracking-tight text-foreground">
-                            {family === 'arpeggio' ? 'Arpeggio type' : 'Scale type'}
-                        </Label>
+                        <span className="flex items-center gap-2">
+                            <span aria-hidden="true" className={cn('size-2 shrink-0 rounded-full', getScaleFamilyClasses(getScaleFamily(selectedType)).dot)} />
+                            <Label className="text-sm font-bold tracking-tight text-foreground">
+                                {family === 'arpeggio' ? 'Arpeggio type' : 'Scale type'}
+                            </Label>
+                        </span>
                     </div>
-                    <ToggleGroup type="single" value={selectedType} onValueChange={(v) => v && setTypeAndAdjust(v)} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <ToggleGroup type="single" aria-label={family === 'arpeggio' ? 'Arpeggio type' : 'Scale type'} value={selectedType} onValueChange={(v) => v && setTypeAndAdjust(v)} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                         {(family === 'arpeggio' ? ARPEGGIO_TYPES : SCALE_TYPES).map(t => (
-                            <ToggleGroupItem key={t} value={t} className="h-10 justify-start rounded-lg border border-transparent bg-muted/40 px-4 text-xs font-semibold text-foreground/80 transition-all hover:bg-muted hover:text-foreground data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground focus-scale">
+                            <ToggleGroupItem key={t} value={t} className={cn("h-auto min-h-11 justify-start whitespace-normal rounded-lg border border-transparent bg-muted/40 px-4 py-2 text-xs font-semibold leading-snug text-foreground/80 transition-all hover:bg-muted hover:text-foreground data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground focus-scale", getScaleTypeColorClasses(t))}>
                                 {family === 'arpeggio' ? t.replace(' Arpeggio', '') : t}
                             </ToggleGroupItem>
                         ))}
@@ -480,6 +499,7 @@ const ScalePracticePanel: React.FC<ScalePracticePanelProps> = ({
             </div>
 
             <div className="flex flex-col gap-6">
+                <div className="surface p-5">
                 <PermutationSection 
                     title="Articulation" 
                     description="Focus on touch and sound quality."
@@ -488,6 +508,8 @@ const ScalePracticePanel: React.FC<ScalePracticePanelProps> = ({
                     onValueChange={setArticulationAndAdjust}
                     icon={<Palette className="size-5" />}
                 />
+                </div>
+                <div className="surface p-5">
                 <PermutationSection 
                     title="Octaves" 
                     description="Test consistency and endurance."
@@ -496,6 +518,7 @@ const ScalePracticePanel: React.FC<ScalePracticePanelProps> = ({
                     onValueChange={setOctavesAndAdjust}
                     icon={<Music className="size-5" />}
                 />
+                </div>
             </div>
         </div>
 
@@ -509,7 +532,7 @@ const ScalePracticePanel: React.FC<ScalePracticePanelProps> = ({
                       </span>
                     </div>
                     {!advancedOpen && (
-                      <p className="truncate text-xs font-medium text-muted-foreground">
+                      <p className="truncate text-xs font-medium text-muted-foreground" title={advancedSummary}>
                         {advancedSummary}
                       </p>
                     )}
@@ -539,9 +562,8 @@ const ScalePracticePanel: React.FC<ScalePracticePanelProps> = ({
         <>
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Presets:</span>
-          <Button size="sm" variant="outline" className="h-8 text-xs font-bold focus-scale" onClick={() => { setArticulationAndAdjust('Legato'); setSelectedDirection(DIRECTION_TYPES[2]); setSelectedHandConfig(HAND_CONFIGURATIONS[0]); setSelectedRhythm(RHYTHMIC_PERMUTATIONS[0]); setSelectedAccent(ACCENT_DISTRIBUTIONS[3]); setIsPermutationManuallyAdjusted(true); }}>Standard</Button>
-          <Button size="sm" variant="outline" className="h-8 text-xs font-bold focus-scale" onClick={() => { setArticulationAndAdjust('Legato'); setIsPermutationManuallyAdjusted(true); }}>Legato</Button>
-          <Button size="sm" variant="outline" className="h-8 text-xs font-bold focus-scale" onClick={() => { setArticulationAndAdjust('Staccato'); setIsPermutationManuallyAdjusted(true); }}>Staccato</Button>
+          <Button size="sm" variant="outline" className="h-10 text-xs font-bold focus-scale" onClick={() => { setArticulationAndAdjust('Legato'); setIsPermutationManuallyAdjusted(true); }}>Legato</Button>
+          <Button size="sm" variant="outline" className="h-10 text-xs font-bold focus-scale" onClick={() => { setArticulationAndAdjust('Staccato'); setIsPermutationManuallyAdjusted(true); }}>Staccato</Button>
         </div>
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                 <PermutationSection 
@@ -560,6 +582,7 @@ const ScalePracticePanel: React.FC<ScalePracticePanelProps> = ({
                     onValueChange={setHandConfigAndAdjust}
                     icon={<Hand className="size-5" />}
                     getItemClasses={getHandColorClasses}
+                    labelDotClass={getHandDotClass(selectedHandConfig)}
                 />
                 <PermutationSection 
                     title="Rhythm" 

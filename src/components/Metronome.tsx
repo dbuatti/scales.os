@@ -51,7 +51,7 @@ const Metronome: React.FC<MetronomeProps> = ({ showSettings = true, layout = 'ho
       onClick={toggleRun}
       size="lg"
       className={cn(
-        'h-9 shrink-0 rounded-lg font-bold tracking-wide  focus-scale',
+        'h-10 shrink-0 rounded-lg font-bold tracking-wide focus-scale',
         isRunning
           ? 'bg-destructive text-destructive-foreground hover:bg-destructive/90'
           : 'bg-primary text-primary-foreground shadow-primary/25 hover:bg-primary/90',
@@ -68,7 +68,7 @@ const Metronome: React.FC<MetronomeProps> = ({ showSettings = true, layout = 'ho
       variant="ghost"
       size="sm"
       className={cn(
-        'h-9 shrink-0 rounded-lg font-bold text-muted-foreground hover:bg-background/70 hover:text-foreground focus-scale',
+        'h-10 shrink-0 rounded-lg font-bold text-muted-foreground hover:bg-background/70 hover:text-foreground focus-scale',
         className,
       )}
     >
@@ -83,7 +83,7 @@ const Metronome: React.FC<MetronomeProps> = ({ showSettings = true, layout = 'ho
       size="icon"
       aria-label={isMuted ? 'Unmute metronome' : 'Mute metronome'}
       className={cn(
-        'h-9 w-9 shrink-0 rounded-lg text-muted-foreground hover:bg-background/70 hover:text-foreground focus-scale',
+        'h-10 w-10 shrink-0 rounded-lg text-muted-foreground hover:bg-background/70 hover:text-foreground focus-scale',
         className,
       )}
     >
@@ -100,13 +100,13 @@ const Metronome: React.FC<MetronomeProps> = ({ showSettings = true, layout = 'ho
     >
       <ToggleGroupItem
         value="quarter"
-        className="h-8 px-3 text-xs font-bold focus-scale data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
+        className="h-10 px-3 text-xs font-bold focus-scale data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
       >
         <Clock className="mr-1.5 h-3 w-3" /> 1/4
       </ToggleGroupItem>
       <ToggleGroupItem
         value="eighth"
-        className="h-8 px-3 text-xs font-bold focus-scale data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
+        className="h-10 px-3 text-xs font-bold focus-scale data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
       >
         <Music className="mr-1.5 h-3 w-3" /> 1/8
       </ToggleGroupItem>
@@ -155,7 +155,7 @@ const Metronome: React.FC<MetronomeProps> = ({ showSettings = true, layout = 'ho
           size="icon"
           aria-label="Metronome settings"
           className={cn(
-            'h-9 w-9 shrink-0 rounded-lg text-muted-foreground hover:bg-background/70 hover:text-foreground focus-scale',
+            'h-10 w-10 shrink-0 rounded-lg text-muted-foreground hover:bg-background/70 hover:text-foreground focus-scale',
             (autoIncrementEnabled || visualFlashEnabled) &&
               'bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary',
             className,
@@ -164,7 +164,7 @@ const Metronome: React.FC<MetronomeProps> = ({ showSettings = true, layout = 'ho
           <Settings2 className="h-4 w-4" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-72 space-y-6 p-4 text-sm">
+      <PopoverContent align="end" className="w-[min(18rem,calc(100vw-2rem))] space-y-6 p-4 text-sm">
         <div className="space-y-3">
           <Label className="text-xs font-bold uppercase tracking-widest">Subdivision</Label>
           {divisionToggle}
@@ -186,6 +186,7 @@ const Metronome: React.FC<MetronomeProps> = ({ showSettings = true, layout = 'ho
               max={100}
               step={1}
               className="flex-1"
+              aria-label="Volume"
             />
             <Volume2 className="w-4 h-4 text-muted-foreground" />
           </div>
@@ -201,7 +202,9 @@ const Metronome: React.FC<MetronomeProps> = ({ showSettings = true, layout = 'ho
               variant={visualFlashEnabled ? 'default' : 'outline'}
               size="sm"
               onClick={toggleVisualFlash}
-              className="h-9 w-14 p-0"
+              aria-label="Visual flash"
+              aria-pressed={visualFlashEnabled}
+              className="h-10 w-14 p-0"
             >
               {visualFlashEnabled ? <Zap className="w-3 h-3" /> : <ZapOff className="w-3 h-3" />}
             </Button>
@@ -218,7 +221,9 @@ const Metronome: React.FC<MetronomeProps> = ({ showSettings = true, layout = 'ho
               variant={autoIncrementEnabled ? 'default' : 'outline'}
               size="sm"
               onClick={() => setAutoIncrementEnabled(!autoIncrementEnabled)}
-              className="h-9 px-3 text-xs font-bold"
+              aria-label="Auto-increment"
+              aria-pressed={autoIncrementEnabled}
+              className="h-10 px-3 text-xs font-bold"
             >
               {autoIncrementEnabled ? 'ON' : 'OFF'}
             </Button>
@@ -232,7 +237,8 @@ const Metronome: React.FC<MetronomeProps> = ({ showSettings = true, layout = 'ho
                   type="number"
                   value={incrementAmount}
                   onChange={(e) => setIncrementAmount(Number(e.target.value))}
-                  className="w-16 h-9 text-xs"
+                  className="h-10 w-16 text-xs"
+                  aria-label="Increase by (BPM)"
                 />
               </div>
               <div className="flex items-center justify-between gap-4">
@@ -241,7 +247,8 @@ const Metronome: React.FC<MetronomeProps> = ({ showSettings = true, layout = 'ho
                   type="number"
                   value={incrementEvery}
                   onChange={(e) => setIncrementEvery(Number(e.target.value))}
-                  className="w-16 h-9 text-xs"
+                  className="h-10 w-16 text-xs"
+                  aria-label="Every (measures)"
                 />
               </div>
             </div>
@@ -260,18 +267,18 @@ const Metronome: React.FC<MetronomeProps> = ({ showSettings = true, layout = 'ho
           <Music className="size-3.5" />
           Metronome
         </span>
-        {runButton('h-8 w-14 rounded-lg px-0 text-xs')}
+        {runButton('h-10 w-16 rounded-lg px-0 text-xs')}
         <TempoControl
           compact
           value={currentBPM}
           onChange={setCurrentBPM}
           onStep={handleBpmChange}
         />
-        <div className="hidden items-center gap-0.5 md:flex">
-          {tapButton('h-8 px-2 text-xs')}
-          {muteButton('h-8 w-8')}
+        <div className="flex items-center gap-0.5">
+          {tapButton('h-10 px-2 text-xs')}
+          {muteButton('h-10 w-10')}
         </div>
-        {settingsControl('hidden h-8 w-8 sm:inline-flex')}
+        {settingsControl('h-10 w-10')}
         <div className="hidden lg:block">{beatIndicator('h-8 w-8 rounded-lg')}</div>
       </div>
     );
@@ -314,11 +321,11 @@ const Metronome: React.FC<MetronomeProps> = ({ showSettings = true, layout = 'ho
       />
 
       <div className="flex items-center gap-0.5">
-        <div className="hidden md:block">{tapButton()}</div>
+        <div>{tapButton()}</div>
         {settingsControl()}
       </div>
 
-      <div className="hidden sm:block">{muteButton()}</div>
+      <div>{muteButton()}</div>
     </div>
   );
 };

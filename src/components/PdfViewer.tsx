@@ -137,10 +137,10 @@ const PdfPage: React.FC<PdfPageProps> = ({
         </div>
       )}
       {label && (
-        <div className="absolute top-2 left-2 flex items-center gap-1.5 rounded-md bg-background/90 px-2 py-1 text-[10px] font-bold uppercase tracking-widest shadow-sm border border-primary/20">
-          <FileText className="w-3 h-3 text-primary" />
-          <span className="max-w-[220px] truncate">{label}</span>
-          <span className="rounded bg-primary/10 px-1 py-0.5 text-primary">{mode}</span>
+        <div className="absolute top-2 left-2 flex max-w-[calc(100%-7.5rem)] items-center gap-1.5 rounded-md bg-background/90 px-2 py-1 text-[10px] font-bold uppercase tracking-widest shadow-sm border border-primary/20">
+          <FileText className="w-3 h-3 shrink-0 text-primary" />
+          <span className="min-w-0 truncate" title={label}>{label}</span>
+          <span className="hidden shrink-0 rounded bg-primary/10 px-1 py-0.5 text-primary sm:inline">{mode}</span>
         </div>
       )}
       <div className="absolute bottom-2 right-2 rounded-md border border-border/50 bg-background/70 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-muted-foreground backdrop-blur">
@@ -150,7 +150,7 @@ const PdfPage: React.FC<PdfPageProps> = ({
         <button
           onClick={onBookmark}
           title="Bookmark exercise on this page"
-          className="absolute top-2 right-2 flex items-center gap-1 rounded-md bg-primary/90 px-2 py-1 text-[10px] font-black uppercase tracking-widest text-primary-foreground shadow-sm hover:bg-primary transition-colors"
+          className="absolute top-2 right-2 flex min-h-10 items-center gap-1 rounded-md bg-primary/90 px-3 py-2 text-[10px] font-black uppercase tracking-widest text-primary-foreground shadow-sm hover:bg-primary transition-colors"
         >
           <BookmarkIcon className="w-3 h-3" />
           Bookmark
@@ -305,7 +305,7 @@ const PdfViewer = React.forwardRef<PdfViewerHandle, PdfViewerProps>(({
   }, [pdf]);
 
   const pageWidth = useMemo(() => {
-    const clampedZoom = Math.min(Math.max(zoom, 0.5), 3);
+    const clampedZoom = Math.min(Math.max(zoom, 0.25), 3);
     if (naturalSize) return naturalSize.width * clampedZoom;
     const fallback = Math.max(
       220,
@@ -320,7 +320,7 @@ const PdfViewer = React.forwardRef<PdfViewerHandle, PdfViewerProps>(({
     if (!natural || width <= 0) return;
     const inset = layout === 'horizontal' ? 88 : 40;
     const next = (width - inset) / natural.width;
-    onZoomChangeRef.current?.(Math.min(3, Math.max(0.5, next)));
+    onZoomChangeRef.current?.(Math.min(3, Math.max(0.25, next)));
   }, [layout]);
 
   const fitPage = useCallback(() => {
@@ -333,7 +333,7 @@ const PdfViewer = React.forwardRef<PdfViewerHandle, PdfViewerProps>(({
     const zoomWidth = (width - hInset) / natural.width;
     const zoomHeight = (height - vInset) / natural.height;
     onZoomChangeRef.current?.(
-      Math.min(3, Math.max(0.5, Math.min(zoomWidth, zoomHeight))),
+      Math.min(3, Math.max(0.25, Math.min(zoomWidth, zoomHeight))),
     );
   }, [layout]);
 

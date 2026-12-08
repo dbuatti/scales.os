@@ -64,8 +64,8 @@ const TempoProgressionChart = () => {
           </div>
           {groups.length > 1 && (
             <Select value={active?.name} onValueChange={setSelectedName}>
-              <SelectTrigger className="h-8 w-[180px] text-xs">
-                <SelectValue placeholder="Choose exercise" />
+              <SelectTrigger className="h-9 w-[180px] min-w-0 text-xs">
+                <SelectValue className="truncate" placeholder="Choose exercise" />
               </SelectTrigger>
               <SelectContent>
                 {groups.map((group) => (

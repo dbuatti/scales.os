@@ -37,12 +37,12 @@ const ClearPracticeDataButton: React.FC = () => {
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button variant="destructive" size="sm" disabled={busy} className="w-full font-bold">
+        <Button variant="destructive" size="sm" disabled={busy} className="h-10 w-full font-bold">
           <Trash2 className="mr-2 size-4" />
           Clear all practice data
         </Button>
       </AlertDialogTrigger>
-      <AlertDialogContent>
+      <AlertDialogContent className="w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <AlertDialogHeader>
           <AlertDialogTitle>Clear all practice data?</AlertDialogTitle>
           <AlertDialogDescription>

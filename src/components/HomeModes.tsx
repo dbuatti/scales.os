@@ -36,7 +36,7 @@ interface HomeModesProps {
 
 /** Exercise family selector: one compact segmented control, no folder chrome. */
 const HomeModes: React.FC<HomeModesProps> = ({ active, onSelect }) => (
-  <div role="tablist" aria-label="Exercise family" className="flex w-full gap-2">
+  <div role="group" aria-label="Exercise family" className="flex w-full gap-2">
     {MODES.map((mode) => {
       const isActive = active === mode.id;
       const tone = getFolderTone(mode.family);
@@ -46,8 +46,7 @@ const HomeModes: React.FC<HomeModesProps> = ({ active, onSelect }) => (
         <button
           key={mode.id}
           type="button"
-          role="tab"
-          aria-selected={isActive}
+          aria-pressed={isActive}
           onClick={() => onSelect(mode.id)}
           className={cn(
             'group flex min-w-0 flex-1 items-center gap-3 rounded-xl border px-4 py-3 text-left shadow-sm transition-all duration-200 active:scale-[0.99] focus-scale',

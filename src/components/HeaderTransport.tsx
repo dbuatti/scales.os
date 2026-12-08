@@ -28,8 +28,8 @@ const HeaderTransport: React.FC<HeaderTransportProps> = ({ showTimer = true }) =
   }
 
   return (
-    <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
-      <div className="flex min-w-0 flex-1 items-center">
+    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2">
+      <div className="flex min-w-0 flex-[1_1_170px] items-center">
         <SessionTimer
           compact
           seconds={sessionSeconds}
@@ -41,7 +41,7 @@ const HeaderTransport: React.FC<HeaderTransportProps> = ({ showTimer = true }) =
         />
       </div>
       <div className="hidden h-6 w-px shrink-0 bg-border/60 sm:block" aria-hidden="true" />
-      <div className="flex shrink-0 items-center justify-end sm:min-w-0 sm:flex-1 sm:shrink">
+      <div className="flex min-w-0 flex-[1_1_215px] items-center justify-end">
         <Metronome compact showSettings />
       </div>
     </div>

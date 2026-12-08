@@ -3,7 +3,8 @@ import { useGlobalBPM } from '@/context/GlobalBPMContext';
 import { Save, SlidersHorizontal, Music, Hand, TrendingUp, Trophy, Piano } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
-import { cn, isArpeggioType } from '@/lib/utils';
+import { cn, getScaleFamily, getScaleFamilyClasses, getShortHandLabel, isArpeggioType } from '@/lib/utils';
+import HandPill from './HandPill';
 
 interface PracticeSummaryPanelProps {
   overallBestBpm: number;
@@ -17,13 +18,9 @@ interface PracticeSummaryPanelProps {
 const getOctaveNumber = (octaves: string) => octaves.match(/\d+/)?.[0] ?? octaves;
 
 const getHandLabel = (handConfig: string) => {
-  const lower = handConfig.toLowerCase();
-  if (lower.includes('together')) return 'Both';
-  if (lower.includes('left')) return 'Left';
-  if (lower.includes('right')) return 'Right';
-  if (lower.includes('contrary')) return 'Contrary';
-  if (lower.includes('staggered')) return 'Staggered';
-  return handConfig;
+  const short = getShortHandLabel(handConfig);
+  if (short === 'Together') return 'Both';
+  return short.replace(' hand', '');
 };
 
 /** Exercise-specific progress, kept separate from lifetime practice history. */
@@ -62,6 +59,7 @@ const PracticeSummaryPanel: React.FC<PracticeSummaryPanelProps> = ({
   const octaveCount = isScale ? getOctaveNumber(activePracticeItem.octaves) : '';
   const range = isScale ? `${octaveCount} ${octaveCount === '1' ? 'octave' : 'octaves'}` : 'Standard';
   const hands = isScale ? getHandLabel(activePracticeItem.handConfig) : 'Both';
+  const familyTone = isScale ? getScaleFamilyClasses(getScaleFamily(activePracticeItem.scaleType)) : null;
   const goalReached = masteryPercentage >= 100;
 
   const stats = [
@@ -103,7 +101,13 @@ const PracticeSummaryPanel: React.FC<PracticeSummaryPanelProps> = ({
             </span>
           </div>
           <h2 className="mt-3 font-display text-3xl leading-tight tracking-tight sm:text-4xl">
-            {title}
+            {isScale && familyTone ? (
+              <>
+                {activePracticeItem.key} <span className={familyTone.word}>{activePracticeItem.scaleType}</span>
+              </>
+            ) : (
+              title
+            )}
           </h2>
           <p className="mt-1 text-sm font-medium text-muted-foreground">{detail}</p>
         </div>
@@ -141,10 +145,16 @@ const PracticeSummaryPanel: React.FC<PracticeSummaryPanelProps> = ({
               <Icon className={cn('size-3.5', tint)} />
               {label}
             </p>
-            <p className="tnum mt-2 text-2xl font-black leading-none tracking-tight">
-              {value}
-              {suffix && <span className="ml-1 text-xs font-bold text-muted-foreground">{suffix}</span>}
-            </p>
+            {label === 'Hands' && isScale ? (
+              <div className="mt-2">
+                <HandPill handConfig={activePracticeItem.handConfig} />
+              </div>
+            ) : (
+              <p className="tnum mt-2 break-words text-2xl font-black leading-tight tracking-tight">
+                {value}
+                {suffix && <span className="ml-1 text-xs font-bold text-muted-foreground">{suffix}</span>}
+              </p>
+            )}
           </div>
         ))}
       </div>

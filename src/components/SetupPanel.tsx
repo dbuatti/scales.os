@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Check, Copy, Database, ExternalLink, KeyRound, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { env } from '@/lib/env';
 import { showError, showSuccess } from '@/utils/toast';
 import migrationSql from '../../supabase/migrations/0003_entitlements.sql?raw';
@@ -58,7 +59,7 @@ const CopyRow: React.FC<CopyRowProps> = ({ label, value, mono = true }) => {
           size="icon"
           onClick={copy}
           aria-label={`Copy ${label}`}
-          className="size-9 shrink-0"
+          className="size-10 shrink-0"
         >
           {copied ? <Check className="size-4 text-primary" /> : <Copy className="size-4" />}
         </Button>
@@ -230,40 +231,24 @@ const SetupPanel: React.FC = () => {
         Supabase setup
       </Button>
 
-      {open && (
-        <div className="fixed inset-0 z-50 flex justify-end">
-          <button
-            type="button"
-            aria-label="Close setup panel"
-            onClick={() => setOpen(false)}
-            className="absolute inset-0 bg-black/40 backdrop-blur-sm"
-          />
-          <aside
-            role="dialog"
-            aria-modal="true"
-            aria-label="Supabase setup"
-            className="relative flex h-full w-full max-w-md flex-col overflow-y-auto border-l border-border/60 bg-background p-6 shadow-2xl animate-in slide-in-from-right duration-300"
-          >
-            <div className="mb-5 flex items-start justify-between gap-4">
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-primary">Setup</p>
-                <h2 className="mt-1.5 font-display text-2xl leading-tight tracking-tight">
-                  Give Scales.os Supabase access
-                </h2>
-              </div>
-              <Button type="button" variant="ghost" size="icon" onClick={() => setOpen(false)} aria-label="Close">
-                <span aria-hidden="true" className="text-lg leading-none">×</span>
-              </Button>
-            </div>
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetContent side="right" className="w-full max-w-md overflow-y-auto">
+          <SheetHeader className="text-left">
+            <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-primary">Setup</p>
+            <SheetTitle className="font-display text-2xl leading-tight tracking-tight">
+              Give Scales.os Supabase access
+            </SheetTitle>
+          </SheetHeader>
 
+          <div className="mt-5">
             <SetupContent />
+          </div>
 
-            <p className="mt-6 border-t border-border/60 pt-4 text-[10px] text-muted-foreground/70">
-              Open this panel on any page with <code className="font-mono">?setup=1</code>.
-            </p>
-          </aside>
-        </div>
-      )}
+          <p className="mt-6 border-t border-border/60 pt-4 text-[10px] text-muted-foreground/70">
+            Open this panel on any page with <code className="font-mono">?setup=1</code>.
+          </p>
+        </SheetContent>
+      </Sheet>
     </>
   );
 };

@@ -45,8 +45,9 @@ const Login: React.FC = () => {
 
   if (isLoading || session) {
     return (
-      <div className="flex min-h-[calc(100vh-64px)] items-center justify-center">
-        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      <div className="flex min-h-[calc(100vh-64px)] items-center justify-center" role="status">
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" aria-hidden="true" />
+        <span className="sr-only">Loading</span>
       </div>
     );
   }
@@ -66,11 +67,11 @@ const Login: React.FC = () => {
 
         <div className="relative max-w-md">
           <p className="eyebrow">Welcome</p>
-          <h1 className="mt-5 font-display text-5xl leading-[1.02] tracking-[-0.02em]">
+          <p className="mt-5 font-display text-5xl leading-[1.02] tracking-[-0.02em]">
             Practice,
             <br />
             <em className="italic text-primary">on the record.</em>
-          </h1>
+          </p>
           <p className="mt-5 text-base leading-relaxed text-muted-foreground">
             Sign in to pick up exactly where your tempo left off — goals, books and all.
           </p>

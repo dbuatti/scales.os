@@ -122,7 +122,7 @@ const RepertoireStats = () => {
                   key={title}
                   className="flex items-center justify-between rounded-xl border border-border/50 bg-muted/20 p-2"
                 >
-                  <span className="truncate text-sm font-medium">{title}</span>
+                  <span className="truncate text-sm font-medium" title={title}>{title}</span>
                   <span className="ml-3 shrink-0 text-xs tabular-nums text-muted-foreground">
                     {count} time{count === 1 ? '' : 's'}
                   </span>

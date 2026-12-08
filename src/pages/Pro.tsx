@@ -149,7 +149,7 @@ const ProPage: React.FC = () => {
                     onClick={() => setBilling(option)}
                     aria-pressed={billing === option}
                     className={cn(
-                      'rounded-full px-3.5 py-1.5 text-xs font-bold capitalize transition-all duration-200',
+                      'min-h-10 rounded-full px-4 py-2 text-xs font-bold capitalize transition-all duration-200',
                       billing === option
                         ? 'bg-primary text-primary-foreground shadow-sm'
                         : 'text-muted-foreground hover:text-foreground',
@@ -234,7 +234,7 @@ const ProPage: React.FC = () => {
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="h-7 px-2 text-[11px] font-semibold text-muted-foreground hover:text-primary"
+                  className="h-10 px-3 text-[11px] font-semibold text-muted-foreground hover:text-primary"
                   onClick={async () => {
                     await refresh();
                     showSuccess('Plan status refreshed.');
@@ -267,39 +267,48 @@ const ProPage: React.FC = () => {
           {/* Comparison */}
           <div className="space-y-4">
             <Card className="surface">
-              <CardContent className="p-6">
-                <div className="grid grid-cols-[1fr_auto_auto] items-end gap-3">
-                  <h2 className="text-sm font-bold uppercase tracking-widest text-muted-foreground">
-                    Free vs Pro
-                  </h2>
-                  <span className="w-16 text-center text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                    Free
-                  </span>
-                  <span className="w-20 text-center text-xs font-bold uppercase tracking-wider text-primary">
-                    Pro
-                  </span>
-                </div>
-                <ul className="mt-3 divide-y divide-border/60">
+              <CardContent className="p-4 sm:p-6">
+                <h2 className="text-sm font-bold uppercase tracking-widest text-muted-foreground">
+                  Free vs Pro
+                </h2>
+                <ul className="mt-4 divide-y divide-border/60">
+                  <li aria-hidden="true" className="grid grid-cols-[1fr_3rem_3.5rem] items-center gap-3 pb-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground sm:grid-cols-[1fr_4rem_5rem]">
+                    <span>Feature</span>
+                    <span className="text-center">Free</span>
+                    <span className="text-center">Pro</span>
+                  </li>
                   {COMPARISON.map((row) => (
-                    <li key={row.label} className="grid grid-cols-[1fr_auto_auto] items-center gap-3 py-2.5 text-sm">
+                    <li key={row.label} className="grid grid-cols-[1fr_3rem_3.5rem] items-center gap-3 py-2.5 text-sm sm:grid-cols-[1fr_4rem_5rem]">
                       <span className="text-muted-foreground">{row.label}</span>
-                      <span className="flex w-16 justify-center text-xs font-semibold text-muted-foreground">
+                      <span className="flex justify-center text-xs font-semibold text-muted-foreground">
                         {typeof row.free === 'boolean' ? (
                           row.free ? (
-                            <Check className="size-4 text-primary" />
+                            <>
+                              <Check className="size-4 text-primary" aria-hidden="true" />
+                              <span className="sr-only">Included in Free</span>
+                            </>
                           ) : (
-                            <Minus className="size-4 text-muted-foreground/50" />
+                            <>
+                              <Minus className="size-4 text-muted-foreground/50" aria-hidden="true" />
+                              <span className="sr-only">Not included in Free</span>
+                            </>
                           )
                         ) : (
                           row.free
                         )}
                       </span>
-                      <span className="flex w-20 justify-center text-xs font-bold text-foreground">
+                      <span className="flex justify-center text-xs font-bold text-foreground">
                         {typeof row.pro === 'boolean' ? (
                           row.pro ? (
-                            <Check className="size-4 text-primary" />
+                            <>
+                              <Check className="size-4 text-primary" aria-hidden="true" />
+                              <span className="sr-only">Included in Pro</span>
+                            </>
                           ) : (
-                            <Minus className="size-4 text-muted-foreground/50" />
+                            <>
+                              <Minus className="size-4 text-muted-foreground/50" aria-hidden="true" />
+                              <span className="sr-only">Not included in Pro</span>
+                            </>
                           )
                         ) : (
                           row.pro

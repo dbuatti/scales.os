@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Timer, Play, Pause, RotateCcw, Check } from 'lucide-react';
 import { useGlobalBPM } from '@/context/GlobalBPMContext';
 import { useScales } from '@/context/ScalesContext';
-import { showSuccess } from '@/utils/toast';
+import { showError, showSuccess } from '@/utils/toast';
 import { cn } from '@/lib/utils';
 
 interface SessionTimerProps {
@@ -34,15 +34,17 @@ const SessionTimer: React.FC<SessionTimerProps> = ({ seconds, isRunning, onStart
 
   const handleLog = () => {
     const minutes = Math.round(seconds / 60);
-    if (minutes > 0) {
-      addLogEntry({
-        durationMinutes: minutes,
-        itemsPracticed: [],
-        notes: `General timed practice session logged. Focused BPM: ${currentBPM}`,
-      });
-      showSuccess(`Logged ${minutes} minutes of practice.`);
-      setLastLogged(minutes);
+    if (minutes === 0) {
+      showError('Keep practising — timed sessions log from 30 seconds.');
+      return;
     }
+    addLogEntry({
+      durationMinutes: minutes,
+      itemsPracticed: [],
+      notes: `General timed practice session logged. Focused BPM: ${currentBPM}`,
+    });
+    showSuccess(`Logged ${minutes} minutes of practice.`);
+    setLastLogged(minutes);
     onPause();
   };
 
@@ -68,7 +70,7 @@ const SessionTimer: React.FC<SessionTimerProps> = ({ seconds, isRunning, onStart
               size="sm"
               onClick={onPause}
               aria-label="Pause timer"
-              className="h-8 px-2.5 font-bold focus-scale"
+              className="h-10 px-2.5 font-bold focus-scale"
             >
               <Pause className="h-3.5 w-3.5 sm:mr-1" />
               <span className="hidden sm:inline">Pause</span>
@@ -79,7 +81,7 @@ const SessionTimer: React.FC<SessionTimerProps> = ({ seconds, isRunning, onStart
               size="sm"
               onClick={handleStart}
               aria-label={startLabel}
-              className="h-8 px-2.5 font-bold focus-scale"
+              className="h-10 px-2.5 font-bold focus-scale"
             >
               <Play className="h-3.5 w-3.5 sm:mr-1" />
               {/* Icon-only on phones so the header row fits beside the metronome. */}
@@ -89,11 +91,11 @@ const SessionTimer: React.FC<SessionTimerProps> = ({ seconds, isRunning, onStart
           <Button
             variant="outline"
             size="icon"
-            disabled={seconds === 0}
+            disabled={seconds < 30}
             onClick={handleLog}
-            title="Log this timed session"
+            title={seconds < 30 ? 'Available after 30 seconds' : 'Log this timed session'}
             aria-label="Log this timed session"
-            className="hidden h-8 w-8 focus-scale sm:inline-flex"
+            className="h-10 w-10 focus-scale"
           >
             <Check className="h-3.5 w-3.5" />
           </Button>
@@ -104,7 +106,7 @@ const SessionTimer: React.FC<SessionTimerProps> = ({ seconds, isRunning, onStart
             disabled={seconds === 0 && !isRunning}
             title="Reset timer"
             aria-label="Reset session timer"
-            className="hidden h-8 w-8 focus-scale sm:inline-flex"
+            className="h-10 w-10 focus-scale"
           >
             <RotateCcw className="h-3.5 w-3.5" />
           </Button>
@@ -134,22 +136,22 @@ const SessionTimer: React.FC<SessionTimerProps> = ({ seconds, isRunning, onStart
 
       <div className="mt-3 flex items-center gap-1.5">
         {isRunning ? (
-          <Button variant="secondary" size="sm" onClick={onPause} className="h-8 flex-1 font-bold focus-scale">
+          <Button variant="secondary" size="sm" onClick={onPause} className="h-10 flex-1 font-bold focus-scale">
             <Pause className="mr-1.5 h-3.5 w-3.5" /> Pause
           </Button>
         ) : (
-          <Button size="sm" onClick={handleStart} className="h-8 flex-1 font-bold focus-scale">
+          <Button size="sm" onClick={handleStart} className="h-10 flex-1 font-bold focus-scale">
             <Play className="mr-1.5 h-3.5 w-3.5" /> Start
           </Button>
         )}
         <Button
           variant="outline"
           size="sm"
-          disabled={seconds === 0}
+          disabled={seconds < 30}
           onClick={handleLog}
-          title="Log this timed session"
+          title={seconds < 30 ? 'Available after 30 seconds' : 'Log this timed session'}
           className={cn(
-            'h-8 px-2.5 text-xs font-bold focus-scale',
+            'h-10 px-2.5 text-xs font-bold focus-scale',
             lastLogged !== null
               ? 'border-success/20 bg-success/10 text-success'
               : 'text-muted-foreground',
@@ -174,7 +176,7 @@ const SessionTimer: React.FC<SessionTimerProps> = ({ seconds, isRunning, onStart
           disabled={seconds === 0 && !isRunning}
           title="Reset timer"
           aria-label="Reset session timer"
-          className="h-8 w-8 shrink-0 p-0 text-muted-foreground hover:text-destructive focus-scale"
+          className="h-10 w-10 shrink-0 p-0 text-muted-foreground hover:text-destructive focus-scale"
         >
           <RotateCcw className="h-3.5 w-3.5" />
         </Button>

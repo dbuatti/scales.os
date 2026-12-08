@@ -80,7 +80,7 @@ const PermutationSection = <T extends string>({ title, description, options, sel
                     value={option} 
                     aria-label={`Select ${option}`}
                     className={cn(
-                        "border border-border/60 text-xs px-2 py-1 h-auto data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:border-primary",
+                        "border border-border/60 text-xs px-2.5 py-1.5 h-auto leading-snug data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:border-primary",
                         getItemClasses?.(option)
                     )}
                 >

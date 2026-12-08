@@ -1,8 +1,9 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
-import { ArrowLeft, Check, Timer, TrendingUp, Trophy, Volume2, Play, Square, AlertTriangle } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { ArrowLeft, Check, Clock, Timer, TrendingUp, Trophy, Volume2, Play, Square, AlertTriangle } from 'lucide-react';
+import { cn, getScaleFamilyClasses, type ScaleFamily } from '@/lib/utils';
+import HandPill from './HandPill';
 import { usePracticeTransport } from '@/context/PracticeTransportContext';
 import { useMetronome } from '@/context/MetronomeContext';
 
@@ -22,6 +23,9 @@ interface PracticeModePanelProps {
   plateauMessage?: string;
   /** Recency indicator from nextFocus */
   recentlyPracticed?: boolean;
+  /** Hybrid colour coding: solid family background + hand pill. */
+  family?: ScaleFamily;
+  handConfig?: string;
 }
 
 const formatTimer = (total: number) => {
@@ -45,12 +49,15 @@ const PracticeModePanel: React.FC<PracticeModePanelProps> = ({
   plateau,
   plateauMessage,
   recentlyPracticed,
+  family,
+  handConfig,
 }) => {
   const { sessionSeconds, endPractice } = usePracticeTransport();
   const { isRunning, toggleRun, isMuted, toggleMuted, volume, setVolume } = useMetronome();
+  const familyTone = family ? getScaleFamilyClasses(family) : null;
 
   return (
-    <section className="relative overflow-hidden rounded-2xl bg-primary px-6 py-8 text-primary-foreground shadow-md sm:px-9 sm:py-10">
+    <section className={cn('relative overflow-hidden rounded-2xl bg-primary px-6 py-8 text-primary-foreground shadow-md sm:px-9 sm:py-10', familyTone?.solidBg)}>
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -right-32 -top-40 size-[28rem] rounded-full bg-white/10 blur-3xl"
@@ -67,7 +74,7 @@ const PracticeModePanel: React.FC<PracticeModePanelProps> = ({
           variant="ghost"
           size="sm"
           onClick={endPractice}
-          className="h-9 gap-1.5 px-3 text-xs font-bold text-white/80 hover:bg-white/10 hover:text-white"
+          className="h-10 gap-1.5 px-3 text-xs font-bold text-white/80 hover:bg-white/10 hover:text-white"
         >
           <ArrowLeft className="size-3.5" />
           Finish practice
@@ -80,7 +87,10 @@ const PracticeModePanel: React.FC<PracticeModePanelProps> = ({
             <h2 className="font-display text-4xl leading-[1.05] tracking-[-0.02em] sm:text-5xl lg:text-6xl">
               {title}
             </h2>
-            <p className="text-sm font-medium text-white/70">{meta}</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-sm font-medium text-white/70">{meta}</p>
+              {handConfig && <HandPill handConfig={handConfig} />}
+            </div>
           </div>
 
           {/* Plateau warning */}
@@ -100,7 +110,7 @@ const PracticeModePanel: React.FC<PracticeModePanelProps> = ({
           {recentlyPracticed && !plateau && (
             <div className="rounded-lg border border-white/20 bg-white/5 p-3 text-sm">
               <div className="flex items-center gap-2 text-white/80">
-                <span className="size-4" role="img" aria-label="clock">🕐</span>
+                <Clock className="size-4 shrink-0 text-white/70" aria-hidden="true" />
                 <p className="font-bold">Practised recently</p>
                 <p className="text-xs text-white/60 ml-2">Consider switching to a different permutation for interleaved practice.</p>
               </div>
@@ -168,7 +178,7 @@ const PracticeModePanel: React.FC<PracticeModePanelProps> = ({
               <Check className="mr-1.5 size-4" />
               Save progress
             </Button>
-            <p className="text-xs text-white/60">Space or S also saves a snapshot.</p>
+            <p className="text-xs text-white/60">S or Enter also saves a snapshot · Space starts and stops the click.</p>
           </div>
         </div>
 
@@ -203,7 +213,7 @@ const PracticeModePanel: React.FC<PracticeModePanelProps> = ({
                 variant="ghost"
                 size="sm"
                 onClick={toggleMuted}
-                className="h-9 px-3 text-white/70 hover:bg-white/10 hover:text-white"
+                className="h-10 min-w-10 px-3 text-white/70 hover:bg-white/10 hover:text-white"
               >
                 {isMuted ? 'Unmute' : 'Mute'}
               </Button>

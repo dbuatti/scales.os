@@ -28,7 +28,7 @@ const SettingsSheet: React.FC<SettingsSheetProps> = ({ open, onOpenChange }) => 
             <p className="text-sm font-semibold leading-tight">Zen mode</p>
             <p className="text-[10px] text-muted-foreground">Hide the chrome and focus on the keys.</p>
           </div>
-          <Button type="button" variant={isZenMode ? 'default' : 'outline'} size="sm" onClick={toggleZenMode} className="shrink-0 font-bold">
+          <Button type="button" variant={isZenMode ? 'default' : 'outline'} size="sm" onClick={toggleZenMode} aria-label="Zen mode" aria-pressed={isZenMode} className="h-10 min-w-14 shrink-0 font-bold">
             {isZenMode ? 'On' : 'Off'}
           </Button>
         </div>
@@ -37,8 +37,8 @@ const SettingsSheet: React.FC<SettingsSheetProps> = ({ open, onOpenChange }) => 
           <ClearPracticeDataButton />
           <div className="pt-3">
             <p className="mb-2 text-xs leading-relaxed text-muted-foreground">
-              Want everything gone instead? Delete your Scales data, including your
-              method books and Pro access.
+              Want everything gone instead? This also removes your method books and
+              Pro access. Your shared sign-in stays active.
             </p>
             <DeleteAccountButton onDeleted={() => onOpenChange(false)} />
           </div>

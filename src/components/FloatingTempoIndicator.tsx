@@ -35,8 +35,8 @@ const FloatingTempoIndicator: React.FC<FloatingTempoIndicatorProps> = ({
   snapshotCount = 0,
   onTargetBpmChange,
 }) => {
-  const { currentBPM, handleBpmChange, setCurrentBPM } = useGlobalBPM();
-  const { isRunning, toggleRun, setBeatsPerMeasure, autoIncrementEnabled, setAutoIncrementEnabled, incrementAmount, setIncrementAmount, incrementEvery, setIncrementEvery } = useMetronome();
+  const { currentBPM } = useGlobalBPM();
+  const { isRunning, toggleRun, setBeatsPerMeasure } = useMetronome();
   const panelRef = useRef<HTMLDivElement>(null);
   const dragOffsetRef = useRef<{ dx: number; dy: number } | null>(null);
   const [position, setPosition] = useState<{ x: number; y: number } | null>(null);
@@ -44,16 +44,10 @@ const FloatingTempoIndicator: React.FC<FloatingTempoIndicatorProps> = ({
   const [isMobile, setIsMobile] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [targetDraft, setTargetDraft] = useState(String(targetBpm));
-  const [bpmDraft, setBpmDraft] = useState(String(currentBPM));
-  const [editingBpm, setEditingBpm] = useState(false);
 
   useEffect(() => {
     setTargetDraft(String(targetBpm));
   }, [targetBpm]);
-
-  useEffect(() => {
-    if (!editingBpm) setBpmDraft(String(currentBPM));
-  }, [currentBPM, editingBpm]);
 
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 1023px)');
@@ -141,6 +135,7 @@ const FloatingTempoIndicator: React.FC<FloatingTempoIndicatorProps> = ({
               ? 'scale-105 border-success bg-success text-success-foreground  shadow-success/20'
               : 'border-border/60 bg-card/80 text-foreground hover:scale-105 hover:border-primary/40 hover:bg-primary/5 active:scale-[0.98]',
           )}
+          onPointerDown={(e) => e.stopPropagation()}
           onClick={toggleRun}
           aria-label={isRunning ? 'Stop metronome' : 'Start metronome'}
         >
@@ -155,7 +150,7 @@ const FloatingTempoIndicator: React.FC<FloatingTempoIndicatorProps> = ({
         <Button
           variant="ghost"
           size="icon"
-          className="h-7 w-7 text-success hover:bg-success/10 hover:text-success"
+          className="h-10 w-10 text-success hover:bg-success/10 hover:text-success"
           onPointerDown={(e) => e.stopPropagation()}
           onClick={(e) => { e.stopPropagation(); onLog(); }}
           aria-label="Log snapshot"
@@ -166,7 +161,7 @@ const FloatingTempoIndicator: React.FC<FloatingTempoIndicatorProps> = ({
         <Button
           variant="ghost"
           size="icon"
-          className="h-7 w-7 text-muted-foreground"
+          className="h-10 w-10 text-muted-foreground"
           onPointerDown={(e) => e.stopPropagation()}
           onClick={() => setCollapsed(false)}
           aria-label="Expand"
@@ -205,17 +200,18 @@ const FloatingTempoIndicator: React.FC<FloatingTempoIndicatorProps> = ({
           <Button
             variant="ghost"
             size="icon"
-            className="h-6 w-6 text-muted-foreground"
+            className="h-10 w-10 text-muted-foreground"
             onPointerDown={(e) => e.stopPropagation()}
             onClick={() => setExpanded(!expanded)}
             aria-label={expanded ? 'Collapse' : 'Expand'}
+            aria-expanded={expanded}
           >
-            {expanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+            {expanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
           </Button>
           <Button
             variant="ghost"
             size="icon"
-            className="h-6 w-6 text-muted-foreground"
+            className="h-10 w-10 text-muted-foreground"
             onPointerDown={(e) => e.stopPropagation()}
             onClick={() => setCollapsed(true)}
             aria-label="Minimize"
@@ -246,37 +242,10 @@ const FloatingTempoIndicator: React.FC<FloatingTempoIndicatorProps> = ({
             )}
           </button>
 
-          {/* BPM controls column */}
+          {/* Goal column — tempo itself is edited by the metronome below when expanded */}
           <div className="flex flex-col gap-1.5 flex-1 min-w-0">
-            {/* Editable BPM input */}
-          <div className="flex items-center gap-2">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">BPM</span>
-            <Input
-              type="number"
-              value={editingBpm ? bpmDraft : currentBPM}
-              onChange={(e) => { setEditingBpm(true); setBpmDraft(e.target.value); }}
-              onFocus={() => { setEditingBpm(true); setBpmDraft(String(currentBPM)); }}
-              onBlur={() => {
-                setEditingBpm(false);
-                const val = parseInt(bpmDraft, 10);
-                if (!isNaN(val) && val >= 40 && val <= 250) {
-                  setCurrentBPM(val);
-                } else {
-                  setBpmDraft(String(currentBPM));
-                }
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
-              }}
-              className="h-8 w-16 rounded-lg bg-background/50 px-2 text-center text-sm font-black tabular-nums"
-              min={40}
-              max={250}
-              aria-label="Current BPM"
-            />
-          </div>
-
           <p className="text-[10px] text-muted-foreground">
-            Type BPM or goal · Log snapshot to auto-nudge +3
+            Expand for tempo controls · Log a snapshot to auto-nudge +3
           </p>
 
           {/* Target BPM - editable */}
@@ -302,7 +271,7 @@ const FloatingTempoIndicator: React.FC<FloatingTempoIndicatorProps> = ({
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
                   }}
-                  className="h-7 w-14 rounded-md bg-background/50 px-1 text-center text-xs font-bold tabular-nums"
+                  className="h-10 w-16 rounded-md bg-background/50 px-1 text-center text-xs font-bold tabular-nums"
                   min={40}
                   max={250}
                   aria-label="Goal BPM"
@@ -311,22 +280,6 @@ const FloatingTempoIndicator: React.FC<FloatingTempoIndicatorProps> = ({
                 <span className="font-bold text-foreground tabular-nums">{targetBpm}</span>
               )}
               <span className="text-[10px] text-muted-foreground">BPM</span>
-            </div>
-            
-            {/* Quick adjust buttons */}
-            <div className="flex items-center gap-1">
-              <Button variant="outline" size="icon" className="h-7 w-7 text-xs" onClick={() => handleBpmChange(-5)} aria-label="Down 5">
-                -5
-              </Button>
-              <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => handleBpmChange(-1)} aria-label="Down 1">
-                <ChevronDown className="w-3.5 h-3.5" />
-              </Button>
-              <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => handleBpmChange(1)} aria-label="Up 1">
-                <ChevronUp className="w-3.5 h-3.5" />
-              </Button>
-              <Button variant="outline" size="icon" className="h-7 w-7 text-xs" onClick={() => handleBpmChange(5)} aria-label="Up 5">
-                +5
-              </Button>
             </div>
           </div>
         </div>
@@ -363,62 +316,11 @@ const FloatingTempoIndicator: React.FC<FloatingTempoIndicatorProps> = ({
               variant="secondary"
               size="sm"
               onClick={onLog}
-              className="w-full font-bold focus-scale"
+              className="h-10 w-full font-bold focus-scale"
             >
               <Save className="h-3.5 w-3.5 mr-1.5" />
               Log Snapshot
             </Button>
-            {/* Auto-increment settings */}
-            <div className="space-y-2 pt-2 border-t border-border/40">
-              <label className="flex items-center justify-between gap-2 text-xs font-medium text-muted-foreground">
-                <span>Auto-increment BPM</span>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  className="h-6 w-6"
-                  onClick={() => setAutoIncrementEnabled(!autoIncrementEnabled)}
-                  aria-label={autoIncrementEnabled ? 'Disable auto-increment' : 'Enable auto-increment'}
-                >
-                  {autoIncrementEnabled ? (
-                    <span className="w-3 h-3 rounded-full bg-success" />
-                  ) : (
-                    <span className="w-3 h-3 rounded-full border border-border" />
-                  )}
-                </Button>
-              </label>
-              {autoIncrementEnabled && (
-                <div className="grid grid-cols-2 gap-2 text-xs">
-                  <div className="space-y-1">
-                    <label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-                      Increment by
-                    </label>
-                    <select
-                      value={incrementAmount}
-                      onChange={(e) => setIncrementAmount(parseInt(e.target.value, 10))}
-                      className="w-full h-8 rounded-lg border border-border/60 bg-background/50 px-2 text-xs text-foreground focus:ring-2 focus:ring-ring"
-                    >
-                      {[1, 2, 3, 5].map((v) => (
-                        <option key={v} value={v}>{v} BPM</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-                      Every
-                    </label>
-                    <select
-                      value={incrementEvery}
-                      onChange={(e) => setIncrementEvery(parseInt(e.target.value, 10))}
-                      className="w-full h-8 rounded-lg border border-border/60 bg-background/50 px-2 text-xs text-foreground focus:ring-2 focus:ring-ring"
-                    >
-                      {[2, 4, 8, 16].map((v) => (
-                        <option key={v} value={v}>{v} measures</option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-              )}
-            </div>
           </>
         )}
       </div>

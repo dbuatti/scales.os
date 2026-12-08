@@ -7,13 +7,23 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { 
   UserElective, GradeRequirement,
@@ -41,6 +51,7 @@ const ElectiveManager: React.FC<ElectiveManagerProps> = ({ open, onOpenChange })
   const { electives, saveElective, deleteElective } = useScales();
   
   const [editingElective, setEditingElective] = useState<UserElective | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<UserElective | null>(null);
   const [name, setName] = useState('');
   const [requirements, setRequirements] = useState<GradeRequirement[]>([]);
   
@@ -140,10 +151,8 @@ const ElectiveManager: React.FC<ElectiveManagerProps> = ({ open, onOpenChange })
     setRequirements([...elective.requirements]);
   };
 
-  const handleDeleteElective = (id: string) => {
-    if (confirm('Delete this elective?')) {
-      deleteElective(id);
-    }
+  const handleDeleteElective = (elective: UserElective) => {
+    setPendingDelete(elective);
   };
 
   const resetForm = () => {
@@ -175,8 +184,9 @@ const ElectiveManager: React.FC<ElectiveManagerProps> = ({ open, onOpenChange })
   }, [open]);
 
   return (
+    <>
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[85vh] max-w-3xl flex-col gap-0 overflow-hidden rounded-xl p-0">
+      <DialogContent className="flex max-h-[85vh] w-[calc(100vw-2rem)] max-w-3xl flex-col gap-0 overflow-hidden rounded-xl p-0">
         <DialogHeader className="border-b border-border/60 px-5 py-4 text-left">
           <DialogTitle className="flex items-center gap-2 text-base font-bold tracking-tight">
             <span className="rounded-lg bg-primary/10 p-1.5 text-primary">
@@ -189,10 +199,10 @@ const ElectiveManager: React.FC<ElectiveManagerProps> = ({ open, onOpenChange })
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex-1 flex overflow-hidden">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto md:flex-row md:overflow-hidden">
           {/* Left panel - Form */}
-          <div className="flex w-96 flex-col border-r border-border/60 bg-background">
-            <div className="flex-1 overflow-y-auto p-4 space-y-4">
+          <div className="flex w-full shrink-0 flex-col border-b border-border/60 bg-background md:w-96 md:border-b-0 md:border-r">
+            <div className="space-y-4 p-4 md:flex-1 md:overflow-y-auto">
               <div className="space-y-2">
                 <Label htmlFor="elective-name" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                   Elective Name
@@ -213,8 +223,8 @@ const ElectiveManager: React.FC<ElectiveManagerProps> = ({ open, onOpenChange })
                   Add Requirement
                 </Label>
                 <Select value={reqType} onValueChange={v => setReqType(v as 'scale' | 'dohnanyi' | 'hanon')}>
-                  <SelectTrigger className="h-9 text-sm">
-                    <SelectValue placeholder="Select requirement type" />
+                  <SelectTrigger className="h-10 w-full min-w-0 text-sm">
+                    <SelectValue className="truncate" placeholder="Select requirement type" />
                   </SelectTrigger>
                   <SelectContent>
                     {REQUIREMENT_TYPES.map(({ value, label, icon: Icon }) => (
@@ -237,22 +247,22 @@ const ElectiveManager: React.FC<ElectiveManagerProps> = ({ open, onOpenChange })
                   </CardHeader>
                   <CardContent className="pt-0 space-y-3">
                     <div className="grid grid-cols-2 gap-3">
-                      <div className="space-y-1">
+                      <div className="min-w-0 space-y-1.5">
                         <Label className="text-[11px] text-muted-foreground">Key</Label>
                         <Select value={scaleKey} onValueChange={v => setScaleKey(v as typeof KEYS[number])}>
-                          <SelectTrigger className="h-8 text-xs">
-                            <SelectValue />
+                          <SelectTrigger className="h-9 w-full min-w-0 text-xs">
+                            <SelectValue className="truncate" />
                           </SelectTrigger>
                           <SelectContent>
                             {KEYS.map(k => <SelectItem key={k} value={k}>{k}</SelectItem>)}
                           </SelectContent>
                         </Select>
                       </div>
-                      <div className="space-y-1">
+                      <div className="min-w-0 space-y-1.5">
                         <Label className="text-[11px] text-muted-foreground">Type</Label>
                         <Select value={scaleType} onValueChange={v => setScaleType(v as typeof SCALE_TYPES[number] | typeof ARPEGGIO_TYPES[number])}>
-                          <SelectTrigger className="h-8 text-xs">
-                            <SelectValue />
+                          <SelectTrigger className="h-9 w-full min-w-0 text-xs">
+                            <SelectValue className="truncate" />
                           </SelectTrigger>
                           <SelectContent>
                             {[...SCALE_TYPES, ...ARPEGGIO_TYPES].map(t => (
@@ -261,69 +271,69 @@ const ElectiveManager: React.FC<ElectiveManagerProps> = ({ open, onOpenChange })
                           </SelectContent>
                         </Select>
                       </div>
-                      <div className="space-y-1">
+                      <div className="col-span-2 min-w-0 space-y-1.5">
                         <Label className="text-[11px] text-muted-foreground">Articulation</Label>
                         <Select value={articulation} onValueChange={v => setArticulation(v as typeof ARTICULATIONS[number])}>
-                          <SelectTrigger className="h-8 text-xs">
-                            <SelectValue />
+                          <SelectTrigger className="h-9 w-full min-w-0 text-xs">
+                            <SelectValue className="truncate" />
                           </SelectTrigger>
                           <SelectContent>
                             {ARTICULATIONS.map(a => <SelectItem key={a} value={a}>{a}</SelectItem>)}
                           </SelectContent>
                         </Select>
                       </div>
-                      <div className="space-y-1">
+                      <div className="col-span-2 min-w-0 space-y-1.5">
                         <Label className="text-[11px] text-muted-foreground">Direction</Label>
                         <Select value={direction} onValueChange={v => setDirection(v as typeof DIRECTION_TYPES[number])}>
-                          <SelectTrigger className="h-8 text-xs">
-                            <SelectValue />
+                          <SelectTrigger className="h-9 w-full min-w-0 text-xs">
+                            <SelectValue className="truncate" />
                           </SelectTrigger>
                           <SelectContent>
                             {DIRECTION_TYPES.map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}
                           </SelectContent>
                         </Select>
                       </div>
-                      <div className="space-y-1">
+                      <div className="col-span-2 min-w-0 space-y-1.5">
                         <Label className="text-[11px] text-muted-foreground">Hands</Label>
                         <Select value={handConfig} onValueChange={v => setHandConfig(v as typeof HAND_CONFIGURATIONS[number])}>
-                          <SelectTrigger className="h-8 text-xs">
-                            <SelectValue />
+                          <SelectTrigger className="h-9 w-full min-w-0 text-xs">
+                            <SelectValue className="truncate" />
                           </SelectTrigger>
                           <SelectContent>
                             {HAND_CONFIGURATIONS.map(h => <SelectItem key={h} value={h}>{h}</SelectItem>)}
                           </SelectContent>
                         </Select>
                       </div>
-                      <div className="space-y-1">
+                      <div className="min-w-0 space-y-1.5">
                         <Label className="text-[11px] text-muted-foreground">Rhythm</Label>
                         <Select value={rhythm} onValueChange={v => setRhythm(v as typeof RHYTHMIC_PERMUTATIONS[number])}>
-                          <SelectTrigger className="h-8 text-xs">
-                            <SelectValue />
+                          <SelectTrigger className="h-9 w-full min-w-0 text-xs">
+                            <SelectValue className="truncate" />
                           </SelectTrigger>
                           <SelectContent>
                             {RHYTHMIC_PERMUTATIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
                           </SelectContent>
                         </Select>
                       </div>
-                      <div className="space-y-1">
-                        <Label className="text-[11px] text-muted-foreground">Accent</Label>
-                        <Select value={accent} onValueChange={v => setAccent(v as typeof ACCENT_DISTRIBUTIONS[number])}>
-                          <SelectTrigger className="h-8 text-xs">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {ACCENT_DISTRIBUTIONS.map(a => <SelectItem key={a} value={a}>{a}</SelectItem>)}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      <div className="space-y-1">
+                      <div className="min-w-0 space-y-1.5">
                         <Label className="text-[11px] text-muted-foreground">Octaves</Label>
                         <Select value={octaves} onValueChange={v => setOctaves(v as typeof OCTAVE_CONFIGURATIONS[number])}>
-                          <SelectTrigger className="h-8 text-xs">
-                            <SelectValue />
+                          <SelectTrigger className="h-9 w-full min-w-0 text-xs">
+                            <SelectValue className="truncate" />
                           </SelectTrigger>
                           <SelectContent>
                             {OCTAVE_CONFIGURATIONS.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="col-span-2 min-w-0 space-y-1.5">
+                        <Label className="text-[11px] text-muted-foreground">Accent</Label>
+                        <Select value={accent} onValueChange={v => setAccent(v as typeof ACCENT_DISTRIBUTIONS[number])}>
+                          <SelectTrigger className="h-9 w-full min-w-0 text-xs">
+                            <SelectValue className="truncate" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {ACCENT_DISTRIBUTIONS.map(a => <SelectItem key={a} value={a}>{a}</SelectItem>)}
                           </SelectContent>
                         </Select>
                       </div>
@@ -334,7 +344,7 @@ const ElectiveManager: React.FC<ElectiveManagerProps> = ({ open, onOpenChange })
                         type="number"
                         value={scaleBpm}
                         onChange={e => setScaleBpm(Math.max(40, Math.min(250, parseInt(e.target.value) || 40)))}
-                        className="text-sm w-24"
+                        className="h-9 text-sm w-24"
                         min={40}
                         max={250}
                       />
@@ -353,22 +363,22 @@ const ElectiveManager: React.FC<ElectiveManagerProps> = ({ open, onOpenChange })
                   </CardHeader>
                   <CardContent className="pt-0 space-y-3">
                     <div className="grid grid-cols-2 gap-3">
-                      <div className="space-y-1">
+                      <div className="min-w-0 space-y-1.5">
                         <Label className="text-[11px] text-muted-foreground">Exercise</Label>
                         <Select value={dohnanyiExercise} onValueChange={v => setDohnanyiExercise(v as typeof DOHNANYI_EXERCISES[number])}>
-                          <SelectTrigger className="h-8 text-xs">
-                            <SelectValue />
+                          <SelectTrigger className="h-9 w-full min-w-0 text-xs">
+                            <SelectValue className="truncate" />
                           </SelectTrigger>
                           <SelectContent>
                             {DOHNANYI_EXERCISES.map(e => <SelectItem key={e} value={e}>{e}</SelectItem>)}
                           </SelectContent>
                         </Select>
                       </div>
-                      <div className="space-y-1">
+                      <div className="min-w-0 space-y-1.5">
                         <Label className="text-[11px] text-muted-foreground">Target BPM</Label>
                         <Select value={dohnanyiBpm} onValueChange={v => setDohnanyiBpm(String(parseInt(v, 10)))}>
-                          <SelectTrigger className="h-8 text-xs w-24">
-                            <SelectValue />
+                          <SelectTrigger className="h-9 w-full min-w-0 text-xs">
+                            <SelectValue className="truncate" />
                           </SelectTrigger>
                           <SelectContent>
                             {DOHNANYI_BPM_TARGETS.map(bpm => <SelectItem key={bpm} value={String(bpm)}>{bpm} BPM</SelectItem>)}
@@ -390,22 +400,22 @@ const ElectiveManager: React.FC<ElectiveManagerProps> = ({ open, onOpenChange })
                   </CardHeader>
                   <CardContent className="pt-0 space-y-3">
                     <div className="grid grid-cols-2 gap-3">
-                      <div className="space-y-1">
+                      <div className="min-w-0 space-y-1.5">
                         <Label className="text-[11px] text-muted-foreground">Exercise</Label>
                         <Select value={hanonExercise} onValueChange={v => setHanonExercise(v as typeof HANON_EXERCISES[number])}>
-                          <SelectTrigger className="h-8 text-xs">
-                            <SelectValue />
+                          <SelectTrigger className="h-9 w-full min-w-0 text-xs">
+                            <SelectValue className="truncate" />
                           </SelectTrigger>
                           <SelectContent>
                             {HANON_EXERCISES.map(e => <SelectItem key={e} value={e}>{e}</SelectItem>)}
                           </SelectContent>
                         </Select>
                       </div>
-                      <div className="space-y-1">
+                      <div className="min-w-0 space-y-1.5">
                         <Label className="text-[11px] text-muted-foreground">Target BPM</Label>
                         <Select value={hanonBpm} onValueChange={v => setHanonBpm(String(parseInt(v, 10)))}>
-                          <SelectTrigger className="h-8 text-xs w-24">
-                            <SelectValue />
+                          <SelectTrigger className="h-9 w-full min-w-0 text-xs">
+                            <SelectValue className="truncate" />
                           </SelectTrigger>
                           <SelectContent>
                             {HANON_BPM_TARGETS.map(bpm => <SelectItem key={bpm} value={String(bpm)}>{bpm} BPM</SelectItem>)}
@@ -433,32 +443,40 @@ const ElectiveManager: React.FC<ElectiveManagerProps> = ({ open, onOpenChange })
                   <Target className="h-3 w-3" />
                   Requirements ({requirements.length})
                 </Label>
-                <ScrollArea className="h-48">
+                <ScrollArea className="h-56">
                   {requirements.length === 0 ? (
-                    <p className="text-center text-xs text-muted-foreground py-4">No requirements added yet</p>
+                    <p className="py-6 text-center text-sm text-muted-foreground">No requirements added yet</p>
                   ) : (
-                    <div className="space-y-2">
-                      {requirements.map((req, index) => (
-                        <div 
-                          key={index} 
-                          className="flex items-center justify-between gap-2 rounded-lg border border-border/60 bg-card/50 p-2 text-xs"
-                        >
-                          <div className="flex-1 min-w-0 truncate">
-                            <span className="font-medium text-foreground">
-                              {req.type === 'scale' ? 'Scale' : req.type === 'dohnanyi' ? 'Dohnányi' : 'Hanon'}
-                            </span>
-                            <span className="ml-2 text-muted-foreground">@ {req.requiredBPM} BPM</span>
-                          </div>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => handleRemoveRequirement(index)}
-                            className="h-6 w-6 text-destructive hover:bg-destructive/10"
+                    <div className="space-y-2 pr-2">
+                      {requirements.map((req, index) => {
+                        const ReqIcon = req.type === 'scale' ? Music : req.type === 'dohnanyi' ? Dumbbell : Zap;
+                        const label = req.description.replace(/\s@\s\d+\sBPM$/, '');
+                        return (
+                          <div
+                            key={index}
+                            className="flex items-center gap-3 rounded-lg border border-border/60 bg-card/50 px-3 py-2.5"
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </Button>
-                        </div>
-                      ))}
+                            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                              <ReqIcon className="h-4 w-4" />
+                            </span>
+                            <p className="min-w-0 flex-1 truncate text-sm font-medium text-foreground" title={label}>
+                              {label}
+                            </p>
+                            <Badge variant="secondary" className="shrink-0 tabular-nums">
+                              {req.requiredBPM} BPM
+                            </Badge>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => handleRemoveRequirement(index)}
+                              className="h-8 w-8 shrink-0 text-destructive hover:bg-destructive/10"
+                              aria-label="Remove requirement"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        );
+                      })}
                     </div>
                   )}
                 </ScrollArea>
@@ -478,8 +496,8 @@ const ElectiveManager: React.FC<ElectiveManagerProps> = ({ open, onOpenChange })
           </div>
 
           {/* Right panel - List of electives */}
-          <div className="flex-1 flex flex-col overflow-hidden">
-            <div className="flex-1 overflow-y-auto p-4 space-y-3">
+          <div className="flex flex-1 flex-col md:overflow-hidden">
+            <div className="space-y-3 p-4 md:flex-1 md:overflow-y-auto">
               {electives.length === 0 ? (
                 <div className="flex h-full items-center justify-center text-center text-muted-foreground">
                   <div className="space-y-2">
@@ -492,37 +510,45 @@ const ElectiveManager: React.FC<ElectiveManagerProps> = ({ open, onOpenChange })
                 <div className="space-y-2">
                   {electives.map(elective => (
                     <Card key={elective.id} className="bg-card/50">
-                      <CardContent className="pt-3 pb-3 pr-3 pl-4">
+                      <CardContent className="p-4">
                         <div className="flex items-start justify-between gap-3">
-                          <div className="flex-1 min-w-0">
+                          <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-2">
-                              <h4 className="font-bold text-sm truncate">{elective.name}</h4>
-                              <Badge variant="secondary" className="text-[10px]">
+                              <h4 className="truncate text-sm font-bold" title={elective.name}>{elective.name}</h4>
+                              <Badge variant="secondary" className="shrink-0 text-[10px]">
                                 {elective.requirements.length} requirements
                               </Badge>
                             </div>
-                            <p className="text-xs text-muted-foreground mt-1">
-                              {elective.requirements.map(r => 
-                                `${r.type === 'scale' ? 'Scale' : r.type === 'dohnanyi' ? 'Dohnányi' : 'Hanon'} @ ${r.requiredBPM} BPM`
-                              ).join(', ')}
-                            </p>
+                            <ul className="mt-2 space-y-1">
+                              {elective.requirements.map((r, i) => {
+                                const label = r.description.replace(/\s@\s\d+\sBPM$/, '');
+                                return (
+                                  <li key={i} className="flex items-center justify-between gap-3 text-xs">
+                                    <span className="min-w-0 truncate text-muted-foreground" title={label}>{label}</span>
+                                    <span className="shrink-0 font-semibold tabular-nums text-foreground">{r.requiredBPM} BPM</span>
+                                  </li>
+                                );
+                              })}
+                            </ul>
                           </div>
                           <div className="flex shrink-0 items-center gap-1">
                             <Button
                               variant="ghost"
                               size="icon"
                               onClick={() => handleEditElective(elective)}
-                              className="h-7 w-7 text-muted-foreground hover:text-primary hover:bg-primary/10"
+                              className="h-8 w-8 text-muted-foreground hover:text-primary hover:bg-primary/10"
+                              aria-label={`Edit ${elective.name}`}
                             >
-                              <Target className="h-3.5 w-3.5" />
+                              <Target className="h-4 w-4" />
                             </Button>
                             <Button
                               variant="ghost"
                               size="icon"
-                              onClick={() => handleDeleteElective(elective.id)}
-                              className="h-7 w-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                              onClick={() => handleDeleteElective(elective)}
+                              className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                              aria-label={`Delete ${elective.name}`}
                             >
-                              <Trash2 className="h-3.5 w-3.5" />
+                              <Trash2 className="h-4 w-4" />
                             </Button>
                           </div>
                         </div>
@@ -536,6 +562,32 @@ const ElectiveManager: React.FC<ElectiveManagerProps> = ({ open, onOpenChange })
         </div>
       </DialogContent>
     </Dialog>
+    <AlertDialog open={pendingDelete !== null} onOpenChange={(isOpen) => { if (!isOpen) setPendingDelete(null); }}>
+      <AlertDialogContent className="w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto">
+        <AlertDialogHeader>
+          <AlertDialogTitle>Delete elective?</AlertDialogTitle>
+          <AlertDialogDescription>
+            Delete &ldquo;{pendingDelete?.name}&rdquo; and its requirements? This cannot be undone.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            className={buttonVariants({ variant: 'destructive' })}
+            onClick={() => {
+              if (pendingDelete) {
+                deleteElective(pendingDelete.id);
+                if (editingElective?.id === pendingDelete.id) resetForm();
+              }
+              setPendingDelete(null);
+            }}
+          >
+            Delete
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+    </>
   );
 };
 

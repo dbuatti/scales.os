@@ -63,7 +63,7 @@ const BusinessPlan: React.FC = () => {
 values ('${email ?? 'you@example.com'}')
 on conflict do nothing;`}
             </pre>
-            <Button variant="outline" size="sm" onClick={() => window.history.back()}>
+            <Button variant="outline" size="sm" className="h-10" onClick={() => window.history.back()}>
               Go back
             </Button>
           </CardContent>

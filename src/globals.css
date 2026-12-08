@@ -267,6 +267,16 @@ svg.lucide {
   @apply transition-transform duration-200 hover:scale-[1.02] active:scale-[0.98];
 }
 
+/* Radix renders the dialog/sheet close button inside the ui/ primitives (which
+   call sites must not edit). Expand only its hit box to a 40px target; the icon
+   stays roughly centered in the top-right corner. */
+[role='dialog'] > button:has(> svg.lucide-x) {
+  display: grid;
+  place-items: center;
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -475,7 +475,7 @@ const LandingPage: React.FC = () => {
                   onClick={() => setBilling(option)}
                   aria-pressed={billing === option}
                   className={cn(
-                    'rounded-full px-4 py-1.5 text-xs font-bold capitalize transition-all duration-200',
+                    'min-h-10 rounded-full px-4 py-2 text-xs font-bold capitalize transition-all duration-200',
                     billing === option
                       ? 'bg-primary text-primary-foreground '
                       : 'text-muted-foreground hover:text-foreground',

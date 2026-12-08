@@ -97,14 +97,14 @@ const ProgressPage: React.FC = () => {
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem onSelect={handleExport} className="font-medium">
+                  <DropdownMenuItem onSelect={handleExport} className="min-h-10 font-medium">
                     <Download className="mr-2 h-4 w-4" />
                     Export data
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     onSelect={() => void handleRefresh()}
                     disabled={isRefreshing}
-                    className="font-medium"
+                    className="min-h-10 font-medium"
                   >
                     <RefreshCw className={cn('mr-2 h-4 w-4', isRefreshing && 'animate-spin')} />
                     Sync now
@@ -120,23 +120,23 @@ const ProgressPage: React.FC = () => {
         <TabsList aria-label="Progress sections" className="flex h-auto w-full justify-start gap-1 overflow-x-auto rounded-none border-b border-border/60 bg-transparent p-0">
           <TabsTrigger
             value="overview"
-            className="shrink-0 gap-2 rounded-none border-b-2 border-transparent px-3 pb-3 pt-1 text-sm font-bold text-muted-foreground shadow-none transition-colors data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary"
+            className="shrink-0 gap-2 rounded-none border-b-2 border-transparent px-2 py-2.5 text-sm font-bold text-muted-foreground shadow-none transition-colors data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary sm:px-3"
           >
-            <LayoutDashboard className="h-4 w-4" />
+            <LayoutDashboard className="h-4 w-4 max-sm:hidden" />
             Overview
           </TabsTrigger>
           <TabsTrigger
             value="technique"
-            className="shrink-0 gap-2 rounded-none border-b-2 border-transparent px-3 pb-3 pt-1 text-sm font-bold text-muted-foreground shadow-none transition-colors data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary"
+            className="shrink-0 gap-2 rounded-none border-b-2 border-transparent px-2 py-2.5 text-sm font-bold text-muted-foreground shadow-none transition-colors data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary sm:px-3"
           >
-            <Piano className="h-4 w-4" />
+            <Piano className="h-4 w-4 max-sm:hidden" />
             Technique
           </TabsTrigger>
           <TabsTrigger
             value="history"
-            className="shrink-0 gap-2 rounded-none border-b-2 border-transparent px-3 pb-3 pt-1 text-sm font-bold text-muted-foreground shadow-none transition-colors data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary"
+            className="shrink-0 gap-2 rounded-none border-b-2 border-transparent px-2 py-2.5 text-sm font-bold text-muted-foreground shadow-none transition-colors data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary sm:px-3"
           >
-            <History className="h-4 w-4" />
+            <History className="h-4 w-4 max-sm:hidden" />
             History
           </TabsTrigger>
         </TabsList>

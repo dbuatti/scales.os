@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -6,6 +6,53 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ListMusic, Trash2 } from 'lucide-react';
 import { PageMapping, EXERCISE_OPTIONS, TIME_SIGNATURES, MODE_LABELS, RepertoireMode, BookSource, getMappingOverlaps } from '@/lib/repertoire';
+
+interface NumericFieldProps {
+  id: string;
+  value: number;
+  min: number;
+  max?: number;
+  ariaLabel: string;
+  onCommit: (value: number) => void;
+}
+
+/** Numeric input that keeps a local draft while focused and commits (clamped) on blur/Enter. */
+const NumericField: React.FC<NumericFieldProps> = ({ id, value, min, max, ariaLabel, onCommit }) => {
+  const [draft, setDraft] = useState(String(value));
+  const [focused, setFocused] = useState(false);
+
+  useEffect(() => {
+    if (!focused) setDraft(String(value));
+  }, [value, focused]);
+
+  const commit = () => {
+    const parsed = parseInt(draft, 10);
+    setFocused(false);
+    if (Number.isNaN(parsed)) {
+      setDraft(String(value));
+      return;
+    }
+    onCommit(Math.min(Math.max(parsed, min), max ?? Number.MAX_SAFE_INTEGER));
+  };
+
+  return (
+    <Input
+      id={id}
+      type="number"
+      min={min}
+      max={max}
+      value={draft}
+      aria-label={ariaLabel}
+      onChange={(e) => setDraft(e.target.value)}
+      onFocus={() => setFocused(true)}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+      }}
+      className="h-10 text-xs"
+    />
+  );
+};
 
 interface MappingRowProps {
   mapping: PageMapping;
@@ -30,6 +77,8 @@ const MappingRow: React.FC<MappingRowProps> = ({
   bookSource,
   onActivate,
 }) => {
+  const uid = useId().replace(/:/g, '');
+  const pageContext = `for pages ${mapping.pageStart}–${mapping.pageEnd}`;
   const overlaps = getMappingOverlaps(mapping, allMappings);
   const coversCurrentPage = currentPage >= mapping.pageStart && currentPage <= mapping.pageEnd;
   // Keep the currently selected exercise visible even if the book detector is wrong.
@@ -63,7 +112,7 @@ const MappingRow: React.FC<MappingRowProps> = ({
             <Button
               size="sm"
               variant="secondary"
-              className="h-7 px-2 text-[10px] font-bold focus-scale"
+              className="h-10 px-3 text-[10px] font-bold focus-scale"
               onClick={() => onActivate(mapping.id)}
               title="Use this exercise for the current page"
             >
@@ -73,7 +122,7 @@ const MappingRow: React.FC<MappingRowProps> = ({
           <Button
             variant="ghost"
             size="icon"
-            className="h-7 w-7 text-muted-foreground hover:text-destructive"
+            className="h-10 w-10 text-muted-foreground hover:text-destructive"
             onClick={() => onDelete(mapping.id)}
             title="Delete bookmark"
             aria-label={`Delete bookmark for pages ${mapping.pageStart}${mapping.pageEnd !== mapping.pageStart ? `–${mapping.pageEnd}` : ''}`}
@@ -84,13 +133,13 @@ const MappingRow: React.FC<MappingRowProps> = ({
       </div>
 
       <div className="grid grid-cols-2 gap-3">
-        <div className="space-y-1.5">
-          <Label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-            Exercise
+        <div className="min-w-0 space-y-1.5">
+          <Label htmlFor={`${uid}-exercise`} className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+            Exercise<span className="sr-only"> {pageContext}</span>
           </Label>
           <Select value={mapping.exerciseId || undefined} onValueChange={handleExercise}>
-            <SelectTrigger className="h-8 text-xs">
-              <SelectValue placeholder="Choose exercise" />
+            <SelectTrigger id={`${uid}-exercise`} className="h-10 w-full min-w-0 text-xs">
+              <SelectValue className="truncate" placeholder="Choose exercise" />
             </SelectTrigger>
             <SelectContent className="max-h-[280px]">
               {exerciseOptions.map((option) => (
@@ -108,79 +157,78 @@ const MappingRow: React.FC<MappingRowProps> = ({
           )}
         </div>
 
-        <div className="space-y-1.5">
-          <Label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-            Label
+        <div className="min-w-0 space-y-1.5">
+          <Label htmlFor={`${uid}-label`} className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+            Label<span className="sr-only"> {pageContext}</span>
           </Label>
           <Input
+            id={`${uid}-label`}
             value={mapping.label}
             onChange={(e) => onChange(mapping.id, { label: e.target.value })}
             placeholder="e.g. Czerny No. 1"
-            className="h-8 text-xs"
+            className="h-10 text-xs"
           />
         </div>
 
-        <div className="space-y-1.5">
-          <Label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+        <div className="min-w-0 space-y-1.5">
+          <Label htmlFor={`${uid}-from`} className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
             From page
           </Label>
-          <Input
-            type="number"
+          <NumericField
+            id={`${uid}-from`}
+            value={mapping.pageStart}
             min={1}
             max={pageCount || undefined}
-            value={mapping.pageStart}
-            onChange={(e) => {
-              const value = parseInt(e.target.value, 10) || 1;
+            ariaLabel={`From page ${pageContext}`}
+            onCommit={(value) =>
               onChange(mapping.id, {
                 pageStart: value,
                 pageEnd: Math.max(value, mapping.pageEnd),
-              });
-            }}
-            className="h-8 text-xs"
+              })
+            }
           />
         </div>
 
-        <div className="space-y-1.5">
-          <Label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+        <div className="min-w-0 space-y-1.5">
+          <Label htmlFor={`${uid}-to`} className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
             To page
           </Label>
-          <Input
-            type="number"
+          <NumericField
+            id={`${uid}-to`}
+            value={mapping.pageEnd}
             min={mapping.pageStart}
             max={pageCount || undefined}
-            value={mapping.pageEnd}
-            onChange={(e) => {
-              const value = parseInt(e.target.value, 10) || mapping.pageStart;
-              onChange(mapping.id, { pageEnd: Math.max(mapping.pageStart, value) });
-            }}
-            className="h-8 text-xs"
+            ariaLabel={`To page ${pageContext}`}
+            onCommit={(value) =>
+              onChange(mapping.id, { pageEnd: Math.max(mapping.pageStart, value) })
+            }
           />
         </div>
 
-        <div className="space-y-1.5">
-          <Label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-            Target BPM
+        <div className="min-w-0 space-y-1.5">
+          <Label htmlFor={`${uid}-bpm`} className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+            Target BPM<span className="sr-only"> {pageContext}</span>
           </Label>
-          <Input
-            type="number"
+          <NumericField
+            id={`${uid}-bpm`}
+            value={mapping.targetBpm}
             min={40}
             max={250}
-            value={mapping.targetBpm}
-            onChange={(e) => onChange(mapping.id, { targetBpm: parseInt(e.target.value, 10) || 0 })}
-            className="h-8 text-xs"
+            ariaLabel={`Target BPM ${pageContext}`}
+            onCommit={(value) => onChange(mapping.id, { targetBpm: value })}
           />
         </div>
 
-        <div className="space-y-1.5">
-          <Label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-            Time signature
+        <div className="min-w-0 space-y-1.5">
+          <Label htmlFor={`${uid}-time`} className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+            Time signature<span className="sr-only"> {pageContext}</span>
           </Label>
           <Select
             value={mapping.timeSignature}
             onValueChange={(value) => onChange(mapping.id, { timeSignature: value })}
           >
-            <SelectTrigger className="h-8 text-xs">
-              <SelectValue />
+            <SelectTrigger id={`${uid}-time`} className="h-10 w-full min-w-0 text-xs">
+              <SelectValue className="truncate" />
             </SelectTrigger>
             <SelectContent>
               {TIME_SIGNATURES.map((sig) => (
@@ -192,16 +240,16 @@ const MappingRow: React.FC<MappingRowProps> = ({
           </Select>
         </div>
 
-        <div className="space-y-1.5 col-span-2">
-          <Label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-            Mode
+        <div className="col-span-2 min-w-0 space-y-1.5">
+          <Label htmlFor={`${uid}-mode`} className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+            Mode<span className="sr-only"> {pageContext}</span>
           </Label>
           <Select
             value={mapping.mode}
             onValueChange={(value) => onChange(mapping.id, { mode: value as RepertoireMode })}
           >
-            <SelectTrigger className="h-8 text-xs">
-              <SelectValue />
+            <SelectTrigger id={`${uid}-mode`} className="h-10 w-full min-w-0 text-xs">
+              <SelectValue className="truncate" />
             </SelectTrigger>
             <SelectContent>
               {(Object.keys(MODE_LABELS) as RepertoireMode[]).map((mode) => (
