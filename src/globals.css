@@ -95,6 +95,10 @@
   h3 {
     text-wrap: balance;
   }
+  /* Anchor targets (landing sections) must clear the sticky header. */
+  section[id] {
+    scroll-margin-top: 5.5rem;
+  }
   p {
     text-wrap: pretty;
   }

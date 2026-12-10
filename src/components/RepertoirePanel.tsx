@@ -921,20 +921,23 @@ const RepertoirePanel: React.FC = () => {
               return (
                 <div
                   key={doc.id}
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => handleSelectDocument(doc.id)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') handleSelectDocument(doc.id);
-                  }}
                   className={cn(
-                    'group relative flex cursor-pointer flex-col gap-3 rounded-xl border border-border/40 bg-transparent p-3 text-left transition-all duration-200 hover:bg-muted/40 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+                    'group relative flex flex-col gap-3 rounded-xl border border-border/40 bg-transparent p-3 text-left transition-all duration-200 hover:bg-muted/40',
                     isOpen
                       ? 'border-primary/50 bg-primary/[0.04]'
                       : 'border-border/40 hover:border-primary/40',
                   )}
                 >
-                  <div className="relative aspect-[3/4] w-full overflow-hidden rounded-lg border bg-muted/40">
+                  {/* Stretched-button pattern: one real button covers the card;
+                      rename/delete stay siblings above it (never nested in a button). */}
+                  <button
+                    type="button"
+                    onClick={() => handleSelectDocument(doc.id)}
+                    aria-pressed={isOpen}
+                    aria-label={`${isOpen ? 'Close' : 'Open'} ${formatDocumentTitle(doc.title)}`}
+                    className="absolute inset-0 z-0 cursor-pointer rounded-xl transition-transform duration-200 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                  />
+                  <div className="pointer-events-none relative aspect-[3/4] w-full overflow-hidden rounded-lg border bg-muted/40">
                     <DocumentCover doc={doc} getSignedUrl={getSignedUrl} />
                     {isOpen && (
                       <div className="pointer-events-none absolute inset-0 rounded-lg ring-2 ring-inset ring-primary" />
@@ -947,7 +950,7 @@ const RepertoirePanel: React.FC = () => {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="absolute right-12 top-1.5 h-9 w-9 bg-background/80 text-muted-foreground opacity-100 shadow-sm backdrop-blur transition-all duration-150 hover:bg-background hover:text-primary sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+                      className="pointer-events-auto absolute right-12 top-1.5 z-[2] h-9 w-9 bg-background/80 text-muted-foreground opacity-100 shadow-sm backdrop-blur transition-all duration-150 hover:bg-background hover:text-primary sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
                       onClick={(e) => {
                         e.stopPropagation();
                         openRenameDialog(doc);
@@ -960,7 +963,7 @@ const RepertoirePanel: React.FC = () => {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="absolute right-1.5 top-1.5 h-9 w-9 bg-background/80 text-muted-foreground opacity-100 shadow-sm backdrop-blur transition-all duration-150 hover:bg-background hover:text-destructive sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+                      className="pointer-events-auto absolute right-1.5 top-1.5 z-[2] h-9 w-9 bg-background/80 text-muted-foreground opacity-100 shadow-sm backdrop-blur transition-all duration-150 hover:bg-background hover:text-destructive sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
                       onClick={(e) => {
                         e.stopPropagation();
                         void handleDeleteDocument(doc);
@@ -971,7 +974,7 @@ const RepertoirePanel: React.FC = () => {
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
                   </div>
-                  <div className="min-w-0">
+                  <div className="pointer-events-none relative z-[1] min-w-0">
                     <p className="line-clamp-2 text-sm font-bold leading-tight" title={formatDocumentTitle(doc.title)}>
                       {formatDocumentTitle(doc.title)}
                     </p>

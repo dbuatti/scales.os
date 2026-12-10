@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { useSupabaseSession } from '@/hooks/use-supabase-session';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent } from '@/components/ui/card';
@@ -32,8 +33,9 @@ const BusinessPlan: React.FC = () => {
 
   if (isLoading || isAdminLoading) {
     return (
-      <div className="mx-auto max-w-3xl space-y-4 px-4 py-8">
-        <Skeleton className="h-10 w-64 bg-card/50" />
+      <div className="mx-auto max-w-3xl space-y-4 px-4 py-8" role="status" aria-live="polite" aria-busy="true">
+        <span className="sr-only">Loading</span>
+        <Skeleton className="h-10 w-64 bg-card/50" aria-hidden="true" />
         <Skeleton className="h-40 w-full bg-card/50" />
         <Skeleton className="h-40 w-full bg-card/50" />
       </div>
@@ -63,8 +65,8 @@ const BusinessPlan: React.FC = () => {
 values ('${email ?? 'you@example.com'}')
 on conflict do nothing;`}
             </pre>
-            <Button variant="outline" size="sm" className="h-10" onClick={() => window.history.back()}>
-              Go back
+            <Button asChild variant="outline" size="sm" className="h-10">
+              <Link to="/">Back to practice</Link>
             </Button>
           </CardContent>
         </Card>

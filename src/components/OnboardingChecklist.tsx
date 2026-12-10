@@ -113,7 +113,7 @@ const OnboardingChecklist: React.FC = () => {
             type="button"
             onClick={dismiss}
             aria-label="Dismiss getting started"
-            className="flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="flex size-10 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             <X className="size-3.5" />
           </button>

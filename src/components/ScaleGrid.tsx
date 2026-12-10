@@ -146,19 +146,24 @@ const ScaleGrid = () => {
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
         <Input
           placeholder="Search keys or scale types..."
+          aria-label="Search keys or scale types"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           className="pl-10"
         />
       </div>
+      <p className="sr-only" role="status">
+        {filteredKeys.length} of {KEYS.length} keys shown
+      </p>
 
       <div className="overflow-hidden overflow-x-auto surface">
         <table className="min-w-full divide-y divide-border/60">
+          <caption className="sr-only">Mastery status by key and scale type. Activate a cell for details.</caption>
           <thead>
             <tr className="bg-muted/50">
-              <th className="sticky left-0 z-10 px-4 py-2 text-left text-xs font-medium text-muted-foreground bg-muted/50 border-r">Key</th>
+              <th scope="col" className="sticky left-0 z-10 px-4 py-2 text-left text-xs font-medium text-muted-foreground bg-muted/50 border-r">Key</th>
               {filteredTypes.map(type => (
-                <th key={type} className="px-4 py-2 text-center text-xs font-medium text-muted-foreground min-w-[120px]">
+                <th key={type} scope="col" className="px-4 py-2 text-center text-xs font-medium text-muted-foreground min-w-[120px]">
                   {type.replace(' Minor', ' Min').replace(' Major', ' Maj').replace(' Arpeggio', ' Arp')}
                 </th>
               ))}
@@ -167,9 +172,9 @@ const ScaleGrid = () => {
           <tbody className="divide-y divide-border/60">
             {filteredKeys.map(key => (
               <tr key={key} className="hover:bg-accent/50 transition-colors">
-                <td className="sticky left-0 z-10 px-4 py-2 whitespace-nowrap text-sm font-medium bg-card border-r">
+                <th scope="row" className="sticky left-0 z-10 px-4 py-2 text-left whitespace-nowrap text-sm font-medium bg-card border-r">
                   {key}
-                </td>
+                </th>
                 {filteredTypes.map(type => {
                   const item = getScaleItem(key, type);
                   if (type === "Chromatic" && key !== "C") return <td key={type} className="px-4 py-2"></td>;

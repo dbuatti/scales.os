@@ -130,7 +130,7 @@ const PdfPage: React.FC<PdfPageProps> = ({
       )}
       style={{ aspectRatio: `1 / ${aspectRatio}` }}
     >
-      <canvas ref={canvasRef} className="block w-full" />
+      <canvas ref={canvasRef} className="block w-full" role="img" aria-label={`Page ${pageNumber} of the method book`} />
       {!rendered && (
         <div className="absolute inset-0 flex items-center justify-center text-muted-foreground/40">
           {visible ? <Loader2 className="w-6 h-6 animate-spin" /> : null}
