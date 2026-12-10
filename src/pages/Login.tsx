@@ -3,10 +3,11 @@ import { Auth } from '@supabase/auth-ui-react';
 import { ThemeSupa } from '@supabase/auth-ui-shared';
 import { supabase } from '@/integrations/supabase/client';
 import { useSupabaseSession } from '@/hooks/use-supabase-session';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Check, Loader2 } from 'lucide-react';
 import { track } from '@/lib/analytics';
+import { sanitizeReturnTo } from '@/lib/return-to';
 
 const HIGHLIGHTS = [
   'Every permutation, one tap away',
@@ -17,6 +18,9 @@ const HIGHLIGHTS = [
 const Login: React.FC = () => {
   const { session, isLoading } = useSupabaseSession();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  // Remembered destination from the protected-route bounce (see AuthRouter).
+  const returnTo = sanitizeReturnTo(searchParams.get('next'));
   const [googleLoading, setGoogleLoading] = useState(false);
   const [googleError, setGoogleError] = useState<string | null>(null);
 
@@ -26,16 +30,16 @@ const Login: React.FC = () => {
 
   useEffect(() => {
     if (!isLoading && session) {
-      navigate('/', { replace: true });
+      navigate(returnTo, { replace: true });
     }
-  }, [session, isLoading, navigate]);
+  }, [session, isLoading, navigate, returnTo]);
 
   const handleGoogleSignIn = async () => {
     setGoogleLoading(true);
     setGoogleError(null);
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: window.location.origin },
+      options: { redirectTo: `${window.location.origin}${returnTo}` },
     });
     if (error) {
       setGoogleError(error.message);
@@ -159,7 +163,7 @@ const Login: React.FC = () => {
                 }}
                 theme="default"
                 providers={[]}
-                redirectTo={window.location.origin}
+                redirectTo={`${window.location.origin}${returnTo}`}
                 localization={{
                   variables: {
                     sign_in: {

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import PracticeStats from '@/components/PracticeStats';
 import PracticeHeatmap from '@/components/PracticeHeatmap';
 import RepertoireStats from '@/components/RepertoireStats';
@@ -28,12 +28,37 @@ import { useSupabaseSession } from '@/hooks/use-supabase-session';
 import { useRepertoire } from '@/context/RepertoireContext';
 import { buildExport, downloadJson, exportFilename } from '@/lib/export-data';
 import { showSuccess } from '@/utils/toast';
+import EmptyState from '@/components/EmptyState';
+
+const PROGRESS_TABS = ['overview', 'technique', 'history'] as const;
+type ProgressTab = (typeof PROGRESS_TABS)[number];
+const TAB_TITLES: Record<ProgressTab, string> = {
+  overview: 'Progress — Overview · Scales.os',
+  technique: 'Progress — Technique · Scales.os',
+  history: 'Progress — History · Scales.os',
+};
 
 const ProgressPage: React.FC = () => {
   const { isLoading, refetchData, progressMap, updatePracticeStatus, log, scaleMasteryBPMMap, exerciseMasteryBPMMap } = useScales();
   const { session } = useSupabaseSession();
   const { documents } = useRepertoire();
   const [isRefreshing, setIsRefreshing] = React.useState(false);
+  // Tabs are URL state (?tab=technique) so a view can be refreshed, bookmarked
+  // and arrived at from the 404 page / a login bounce — not lost on reload.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabParam = searchParams.get('tab');
+  const activeTab: ProgressTab = (PROGRESS_TABS as readonly string[]).includes(tabParam ?? '')
+    ? (tabParam as ProgressTab)
+    : 'overview';
+
+  const handleTabChange = (value: string) => {
+    const next = (PROGRESS_TABS as readonly string[]).includes(value) ? value : 'overview';
+    setSearchParams(next === 'overview' ? {} : { tab: next }, { replace: true });
+  };
+
+  React.useEffect(() => {
+    document.title = TAB_TITLES[activeTab];
+  }, [activeTab]);
 
   const handleExport = () => {
     downloadJson(
@@ -116,7 +141,7 @@ const ProgressPage: React.FC = () => {
         }
       />
 
-      <Tabs defaultValue="overview" className="flex flex-col gap-8">
+      <Tabs value={activeTab} onValueChange={handleTabChange} className="flex flex-col gap-8">
         <TabsList aria-label="Progress sections" className="flex h-auto w-full justify-start gap-1 overflow-x-auto rounded-none border-b border-border/60 bg-transparent p-0">
           <TabsTrigger
             value="overview"
@@ -143,19 +168,17 @@ const ProgressPage: React.FC = () => {
 
         <TabsContent value="overview" className="flex flex-col gap-8">
           {log.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-4 py-16 text-center">
-              <div className="p-4 text-muted-foreground">
-                <LayoutDashboard className="h-10 w-10" />
-              </div>
-              <h3 className="font-semibold text-foreground">No practice data yet</h3>
-              <p className="text-muted-foreground max-w-sm">
-                Start a practice session to see your mastery, consistency, and tempo progress
-                here.
-              </p>
-              <Button asChild variant="default" className="mt-4 font-bold">
-                <Link to="/">Start a session</Link>
-              </Button>
-            </div>
+            <EmptyState
+              icon={LayoutDashboard}
+              title="No practice data yet"
+              description="Start a practice session to see your mastery, consistency, and tempo progress here."
+              action={
+                <Button asChild variant="default" className="mt-2 font-bold">
+                  <Link to="/">Start a session</Link>
+                </Button>
+              }
+              className="py-16"
+            />
           ) : (
             <>
               <div>

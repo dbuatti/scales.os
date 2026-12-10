@@ -9,10 +9,13 @@ with every session logged so progress is measurable.
 - `/` — marketing site for signed-out visitors
 - `/login` — sign in / create account
 - `/` — practice workspace once signed in
-- `/progress` — mastery, technique, history
+- `/progress` — mastery, technique, history (`?tab=overview|technique|history`)
 - `/reader` — PDF method-book reader
-- `/pro` — upgrade / early access
+- `/pro` — upgrade / early access (linked from the account menu and settings)
 - `/business-plan` — admin-only billing and plan management
+
+Signed-out visits to protected pages bounce to `/login?next=<destination>` and
+sign-in returns the user there (see `src/lib/return-to.ts`).
 
 ## Stack
 

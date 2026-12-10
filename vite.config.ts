@@ -4,7 +4,7 @@ import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { VitePWA } from "vite-plugin-pwa";
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ mode, command }) => {
   const env = loadEnv(mode, process.cwd(), '');
 
   return {
@@ -21,7 +21,8 @@ export default defineConfig(({ mode }) => {
       ),
     },
     plugins: [
-      dyadComponentTagger(),
+      // Component tagging is a dev-server aid only; keep it out of prod builds.
+      ...(command === 'serve' ? [dyadComponentTagger()] : []),
       react(),
       VitePWA({
         registerType: "autoUpdate",
@@ -78,6 +79,13 @@ export default defineConfig(({ mode }) => {
               short_name: "Practice",
               description: "Open the practice workspace",
               url: "/",
+              icons: [{ src: "/icon-192.png", sizes: "192x192" }],
+            },
+            {
+              name: "Progress",
+              short_name: "Progress",
+              description: "See mastery, technique and practice history",
+              url: "/progress",
               icons: [{ src: "/icon-192.png", sizes: "192x192" }],
             },
           ],

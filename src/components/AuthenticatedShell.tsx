@@ -6,7 +6,7 @@ import { PracticeTransportProvider } from '@/context/PracticeTransportContext';
 import AppLayout from './AppLayout';
 import HeaderTransport from './HeaderTransport';
 import { Button } from '@/components/ui/button';
-import { Play, BarChart2, BookOpen, LogOut, Settings2, Keyboard } from 'lucide-react';
+import { Play, BarChart2, BookOpen, LogOut, Settings2, Keyboard, Crown } from 'lucide-react';
 import MobileSettingsSheet from './MobileSettingsSheet';
 import SettingsSheet from './SettingsSheet';
 import {
@@ -132,6 +132,12 @@ const AuthenticatedShell: React.FC = () => {
             {userEmail || 'Your account'}
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
+          <DropdownMenuItem asChild className="min-h-10 font-medium">
+            <Link to="/pro">
+              <Crown className="mr-2 h-4 w-4 text-primary" />
+              Scales Pro
+            </Link>
+          </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => setDesktopSettingsOpen(true)} className="min-h-10 font-medium">
             <Settings2 className="mr-2 h-4 w-4" />
             Settings

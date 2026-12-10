@@ -1,5 +1,7 @@
 import React from 'react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFooter } from '@/components/ui/sheet';
+import { Link } from 'react-router-dom';
+import { Crown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useZenMode } from '@/context/ZenModeContext';
 import ClearPracticeDataButton from './ClearPracticeDataButton';
@@ -23,6 +25,18 @@ const SettingsSheet: React.FC<SettingsSheetProps> = ({ open, onOpenChange }) => 
             Focus options. Practice data is unaffected.
           </SheetDescription>
         </SheetHeader>
+        <div className="mt-6 flex items-center justify-between gap-4 border-t border-border/60 pt-4">
+          <div className="min-w-0">
+            <p className="flex items-center gap-1.5 text-sm font-semibold leading-tight">
+              <Crown className="size-4 text-primary" aria-hidden="true" />
+              Scales Pro
+            </p>
+            <p className="text-[10px] text-muted-foreground">Unlimited method books and your full tempo history.</p>
+          </div>
+          <Button type="button" variant="outline" size="sm" asChild className="h-10 shrink-0 font-bold">
+            <Link to="/pro" onClick={() => onOpenChange(false)}>View</Link>
+          </Button>
+        </div>
         <div className="mt-6 flex items-center justify-between gap-4 border-t border-border/60 pt-4">
           <div className="min-w-0">
             <p className="text-sm font-semibold leading-tight">Zen mode</p>
