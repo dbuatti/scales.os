@@ -159,7 +159,7 @@ user id from the verified access token, never from the request body.
 Users then find **Settings → Danger zone → Delete my Scales account** on desktop and
 mobile. The function verifies the caller's Supabase access token and deletes:
 
-- rows in Scales' six practice tables and the `scales_profiles` entitlement row;
+- rows in Scales' eight practice tables (`pdf_page_mappings`, `pdf_documents`, `practice_logs`, `scale_permutations_mastery`, `exercise_mastery`, `user_progress`, `practice_streaks`, `scale_review_schedule`) and the `scales_profiles` entitlement row;
 - files under `<user-id>/` in the private `practice-pdfs` storage bucket;
 - cached PDFs in the browser's IndexedDB (cleared by the client).
 

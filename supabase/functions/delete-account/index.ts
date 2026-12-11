@@ -16,6 +16,9 @@ const cors = {
 };
 
 // Order matters: page mappings reference PDF documents.
+// practice_streaks (0005) and scale_review_schedule (0010) added 11 Dec 2026
+// (act 339): both are user-owned and were previously orphaned forever because
+// this function deliberately never deletes auth.users.
 const PRACTICE_TABLES = [
   'pdf_page_mappings',
   'pdf_documents',
@@ -23,6 +26,8 @@ const PRACTICE_TABLES = [
   'scale_permutations_mastery',
   'exercise_mastery',
   'user_progress',
+  'practice_streaks',
+  'scale_review_schedule',
 ] as const;
 
 const PAGE_SIZE = 100;

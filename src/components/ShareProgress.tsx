@@ -12,7 +12,12 @@ interface ShareProgressProps {
   className?: string;
 }
 
-const APP_URL = 'https://scales.os';
+// Share links must point at the domain the app is actually served from.
+// Hardcoding a made-up domain broke every shared link (act 338, 11 Dec 2026).
+const APP_URL =
+  typeof window !== 'undefined' && window.location.origin
+    ? window.location.origin
+    : 'https://scalesos.vercel.app';
 
 const ShareProgress: React.FC<ShareProgressProps> = ({ className }) => {
   const { log, scaleMasteryBPMMap, exerciseMasteryBPMMap, streak } = useScales();
