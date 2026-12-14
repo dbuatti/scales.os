@@ -47,9 +47,12 @@ This creates `scales_profiles`, `admin_emails` and `pro_waitlist`, adds RLS, cre
 automatically on signup, and enforces the 2-book free limit at the database level.
 
 Then run `supabase/migrations/0008_stripe_customer.sql`. It adds one nullable column to
-`scales_profiles` so the webhook can match cancellation events to the right account. Both
-migrations only touch Scales-owned tables — the shared Supabase project's other app is
-unaffected.
+`scales_profiles` so the webhook can match cancellation events to the right account.
+Continue in filename order through `0011_harden_profiles_and_triggers.sql` (note: two
+distinct `0008_` files exist; run both). All migrations only touch Scales-owned tables —
+the shared Supabase project's other app is unaffected. Production status at 2026-12-15:
+migrations applied through 0011 (applied live via Management API; Supabase migration
+bookkeeping is empty because they were applied by hand, so this file list is the record).
 
 ## 2. Make yourself an admin
 

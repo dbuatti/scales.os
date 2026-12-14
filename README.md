@@ -48,13 +48,17 @@ minutes — see [BILLING.md](./BILLING.md).
 
 Quick version:
 
-1. Run `supabase/migrations/0003_entitlements.sql` in the Supabase SQL editor.
+1. Run the migrations in `supabase/migrations/` in filename order (0001 through 0011;
+   note there are two distinct `0008_` files) in the Supabase SQL editor. Production
+   already has them applied (live 2026-11-21; 0011 hardening applied 2026-12-12).
 2. Insert your email into `public.admin_emails`.
 3. Create a Stripe Payment Link (or Lemon Squeezy / Polar URL) and set
    `VITE_PRO_ANNUAL_URL` / `VITE_PRO_MONTHLY_URL`.
 4. Manage plans in `/business-plan`.
 
-Until a checkout URL is set, `/pro` collects early-access emails instead.
+Production checkout URLs are set (`VITE_PRO_ANNUAL_URL` / `VITE_PRO_MONTHLY_URL` in
+Vercel), so `/pro` goes straight to Stripe checkout. The email waitlist only appears
+if those env vars are empty.
 
 ## Project layout
 
