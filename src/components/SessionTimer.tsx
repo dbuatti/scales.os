@@ -164,7 +164,7 @@ const SessionTimer: React.FC<SessionTimerProps> = ({ seconds, isRunning, onStart
             </>
           ) : (
             <>
-              <RotateCcw className="mr-1 h-3 w-3" />
+              <Check className="mr-1 h-3 w-3" />
               Log
             </>
           )}

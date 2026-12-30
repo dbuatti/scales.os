@@ -251,7 +251,7 @@ const ReaderToolbar: React.FC<ReaderToolbarProps> = ({
               </span>
               <ChevronDown className="w-3.5 h-3.5 shrink-0 text-muted-foreground" />
               {pageMappings.length > 1 && (
-                <Badge className="h-5 shrink-0 px-1.5 text-[9px] font-black uppercase tracking-wider">
+                <Badge className="h-5 shrink-0 px-1.5 text-[10px] font-black uppercase tracking-wider">
                   {pageMappings.length} here
                 </Badge>
               )}
@@ -278,7 +278,7 @@ const ReaderToolbar: React.FC<ReaderToolbarProps> = ({
                   <span className="shrink-0 tabular-nums text-muted-foreground">p.{mapping.pageStart}</span>
                   <span className="truncate" title={mapping.label || mapping.exerciseId || 'Unlabelled'}>{mapping.label || mapping.exerciseId || 'Unlabelled'}</span>
                   {pageMappings.some((m) => m.id === mapping.id) && (
-                    <span className="ml-auto shrink-0 text-[9px] font-black uppercase tracking-wider text-primary">
+                    <span className="ml-auto shrink-0 text-[10px] font-black uppercase tracking-wider text-primary">
                       Here
                     </span>
                   )}

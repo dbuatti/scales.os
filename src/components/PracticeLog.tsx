@@ -50,8 +50,8 @@ const PracticeLog = () => {
               <div
                 key={entry.id}
                 className={cn(
-                  'group border-b border-border/60 pb-6 last:border-b-0 last:pb-0 surface-interactive hover:bg-primary/2 hover:border-primary/20',
-                  'border-l-2 border-transparent hover:border-l-primary/40 pl-4 pr-4',
+                  'group border-b border-border/60 pb-6 last:border-b-0 last:pb-0 transition-colors',
+                  'border-l-2 border-transparent pl-4 pr-2 hover:border-l-primary/40',
                 )}
               >
                 <div className="flex justify-between items-start mb-2">

@@ -39,7 +39,7 @@ const MobileSettingsSheet: React.FC<MobileSettingsSheetProps> = ({ open, onOpenC
               <Crown className="size-4 text-primary" aria-hidden="true" />
               Scales Pro
             </p>
-            <p className="text-[10px] text-muted-foreground">Unlimited method books and your full tempo history.</p>
+            <p className="text-xs text-muted-foreground">Unlimited method books and your full tempo history.</p>
           </div>
           <Button type="button" variant="outline" size="sm" asChild className="h-10 min-w-14 shrink-0 font-bold">
             <Link to="/pro" onClick={() => onOpenChange(false)}>View</Link>
@@ -49,7 +49,7 @@ const MobileSettingsSheet: React.FC<MobileSettingsSheetProps> = ({ open, onOpenC
         <div className="mt-5 flex items-center justify-between gap-4 border-t border-border/60 pt-4">
           <div className="min-w-0">
             <p className="text-sm font-semibold leading-tight">Zen mode</p>
-            <p className="text-[10px] text-muted-foreground">Hide the chrome and focus on the keys.</p>
+            <p className="text-xs text-muted-foreground">Hide the chrome and focus on the keys.</p>
           </div>
           <Button
             type="button"

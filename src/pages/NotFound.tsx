@@ -23,7 +23,7 @@ const NotFound = () => {
           </div>
           <div className="space-y-2">
             <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Error 404</p>
-            <h1 className="text-2xl font-black tracking-tight">Page not found</h1>
+            <h1 className="font-display text-3xl tracking-tight">Page not found</h1>
             <p className="text-sm text-muted-foreground">
               <span className="break-all font-semibold text-foreground">{location.pathname}</span> doesn&apos;t exist or has moved.
             </p>

@@ -82,7 +82,7 @@ const PracticeHeatmap: React.FC<PracticeHeatmapProps> = ({ log }) => {
           </div>
           <div>
             <CardTitle className="text-sm font-bold">Consistency</CardTitle>
-            <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
+            <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
               Last {WEEKS} weeks
             </p>
           </div>
@@ -117,7 +117,7 @@ const PracticeHeatmap: React.FC<PracticeHeatmapProps> = ({ log }) => {
               {['M', '', 'W', '', 'F', '', ''].map((label, index) => (
                 <span
                   key={`${label}-${index}`}
-                  className="flex h-[11px] items-center text-[9px] font-bold uppercase text-muted-foreground/70"
+                  className="flex h-[11px] items-center text-[10px] font-bold uppercase text-muted-foreground/70"
                 >
                   {label}
                 </span>
@@ -155,7 +155,7 @@ const PracticeHeatmap: React.FC<PracticeHeatmapProps> = ({ log }) => {
                   <span key={level} className={cn('size-[9px] rounded-[2px]', level)} />
                 ))}
               </div>
-              <span className="text-right text-[9px] font-bold uppercase tracking-wider text-muted-foreground/70">
+              <span className="text-right text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70">
                 Less / More
               </span>
             </div>

@@ -21,7 +21,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { RefreshCw, PlayCircle, AlertCircle, LayoutDashboard, Piano, History, Download, BookOpen, Target, MoreHorizontal } from 'lucide-react';
+import { RefreshCw, PlayCircle, AlertCircle, LayoutDashboard, Piano, History, Download, MoreHorizontal } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
 import { cn } from '@/lib/utils';
 import { useSupabaseSession } from '@/hooks/use-supabase-session';
@@ -181,14 +181,11 @@ const ProgressPage: React.FC = () => {
             />
           ) : (
             <>
-              <div>
-                <p className="mb-2 text-sm font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-2">
-                  <LayoutDashboard className="h-4 w-4" />
-                  Overview
-                </p>
+              <div className="space-y-3">
+                <p className="eyebrow">At a glance</p>
                 <PracticeStats />
               </div>
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
                 <div className="lg:col-span-2">
                   <PracticeHeatmap log={log} />
                 </div>
@@ -196,24 +193,12 @@ const ProgressPage: React.FC = () => {
                   <WeeklyActivityChart />
                 </div>
               </div>
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 <TempoProgressionChart />
-                <div>
-                  <p className="mb-2 text-sm font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-2">
-                    <Target className="h-4 w-4" />
-                    Technique Mastery
-                  </p>
-                  <TechniqueRadar />
-                </div>
+                <TechniqueRadar />
               </div>
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div>
-                  <p className="mb-2 text-sm font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-2">
-                    <BookOpen className="h-4 w-4" />
-                    Repertoire
-                  </p>
-                  <RepertoireStats />
-                </div>
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                <RepertoireStats />
                 <GradeTracker />
               </div>
             </>
@@ -222,30 +207,30 @@ const ProgressPage: React.FC = () => {
 
         <TabsContent value="technique" className="flex flex-col gap-8">
           {stasisItems.length > 0 && (
-            <div className="border border-warning/40 bg-warning/5 p-4">
-              <p className="flex items-center gap-2 text-warning font-bold">
-                <AlertCircle className="w-5 h-5" />
-                Technique Stasis
+            <div className="rounded-2xl border border-warning/30 bg-warning/5 p-5">
+              <p className="flex items-center gap-2 text-sm font-bold text-warning">
+                <AlertCircle className="size-4 shrink-0" />
+                Technique stasis
               </p>
-              <p className="text-sm text-muted-foreground mt-1">
+              <p className="mt-1 text-sm text-muted-foreground">
                 These items were marked as "Too Hard" and are currently hidden from suggestions.
               </p>
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-                  {stasisItems.map(([id]) => (
-                    <div key={id} className="flex items-center justify-between rounded-xl border border-border/50 bg-card/60 p-3 shadow-sm backdrop-blur-xl">
-                      <span className="max-w-[200px] truncate text-sm font-medium">{id.split('-').slice(0, 2).join(' ')}</span>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => updatePracticeStatus(id, 'untouched')}
-                        className="text-xs text-primary hover:bg-primary/10"
-                      >
-                        <PlayCircle className="w-4 h-4 mr-1" />
-                        Reactivate
-                      </Button>
-                    </div>
-                  ))}
-                </div>
+              <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+                {stasisItems.map(([id]) => (
+                  <div key={id} className="flex items-center justify-between gap-2 rounded-xl border border-warning/20 bg-card/70 p-3 shadow-sm">
+                    <span className="min-w-0 truncate text-sm font-medium">{id.split('-').slice(0, 2).join(' ')}</span>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => updatePracticeStatus(id, 'untouched')}
+                      className="shrink-0 text-xs font-bold text-primary hover:bg-primary/10 focus-scale"
+                    >
+                      <PlayCircle className="mr-1 size-4" />
+                      Reactivate
+                    </Button>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
 
