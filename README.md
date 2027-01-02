@@ -74,7 +74,9 @@ supabase/migrations/
 
 ## Design rules
 
-- Warm paper + deep bordeaux. Serif display type (`font-display`), sans UI.
+Full rules, data behaviour and deploy notes for people and agents: [AGENTS.md](./AGENTS.md).
+
+- Warm paper + deep indigo. Serif display type (`font-display`), sans UI.
 - Use the `.surface` / `.surface-interactive` classes instead of ad-hoc cards.
 - Motion is subtle and always respects `prefers-reduced-motion`.
-- Never commit secrets. All env access goes through `src/lib/env.ts`.
+- Never commit secrets. Required env vars are validated in `src/lib/env.ts`.
