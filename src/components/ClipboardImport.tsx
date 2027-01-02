@@ -441,17 +441,17 @@ export const ClipboardImport: React.FC<ClipboardImportProps> = ({ onImport, onCl
           >
             {isProcessing ? (
               <>
-                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                <Loader2 className="w-4 h-4 animate-spin" />
                 Processing...
               </>
             ) : hasBPMDecisionsPending ? (
               <>
-                <AlertCircle className="w-4 h-4 mr-2" />
+                <AlertCircle className="w-4 h-4" />
                 Set BPMs for all files
               </>
             ) : (
               <>
-                <CheckCircle className="w-4 h-4 mr-2" />
+                <CheckCircle className="w-4 h-4" />
                 Create Placeholders & Import ({importablePdfFiles.length} PDFs)
               </>
             )}

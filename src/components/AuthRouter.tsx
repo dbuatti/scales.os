@@ -151,6 +151,7 @@ const AuthRouter: React.FC = () => {
         <Route path="/privacy" element={<Legal kind="privacy" />} />
         <Route path="/terms" element={<Legal kind="terms" />} />
         <Route path="/setup" element={<AdminOnly fallback={<NotFound />}><Setup /></AdminOnly>} />
+        <Route path="*" element={<NotFound />} />
       </Route>
       {/* Redirect any public routes to authenticated home if logged in,
           honouring a remembered ?next= destination from the login bounce. */}
@@ -159,7 +160,6 @@ const AuthRouter: React.FC = () => {
         element={<Navigate to={sanitizeReturnTo(new URLSearchParams(location.search).get('next'))} replace />}
       />
       <Route path="/landing" element={<Navigate to="/" replace />} />
-      <Route path="*" element={<NotFound />} /> {/* Catch-all for protected routes */}
     </Routes>
   ) : (
     <Routes>
@@ -172,13 +172,13 @@ const AuthRouter: React.FC = () => {
         <Route path="/privacy" element={<Legal kind="privacy" />} />
         <Route path="/terms" element={<Legal kind="terms" />} />
         {import.meta.env.DEV && <Route path="/setup" element={<Setup />} />}
+        <Route path="*" element={<NotFound />} />
       </Route>
       {/* Redirect any protected routes to login if not logged in, remembering
           the intended destination so sign-in can return the user to it. */}
       <Route path="/progress" element={<Navigate to={loginPath(`${location.pathname}${location.search}`)} replace />} />
       <Route path="/reader" element={<Navigate to={loginPath(`${location.pathname}${location.search}`)} replace />} />
       <Route path="/business-plan" element={<Navigate to={loginPath(`${location.pathname}${location.search}`)} replace />} />
-      <Route path="*" element={<NotFound />} /> {/* Catch-all for public routes */}
     </Routes>
   );
 

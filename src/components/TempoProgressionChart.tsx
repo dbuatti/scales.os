@@ -12,7 +12,7 @@ import {
 } from 'recharts';
 import { useScales } from '@/context/ScalesContext';
 import { extractPracticePoints, groupPointsByName } from '@/lib/progression';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Select,
   SelectContent,
@@ -22,6 +22,7 @@ import {
 } from '@/components/ui/select';
 import { TrendingUp } from 'lucide-react';
 import { format } from 'date-fns';
+import EmptyState from './EmptyState';
 
 const TempoProgressionChart = () => {
   const { log } = useScales();
@@ -49,22 +50,21 @@ const TempoProgressionChart = () => {
   return (
     <Card className="surface">
       <CardHeader className="pb-2">
-        <div className="flex items-start justify-between gap-3">
-          <div className="space-y-1">
-            <CardTitle className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-              <TrendingUp className="w-4 h-4" />
-              Tempo Progression
-            </CardTitle>
-            {active && (
-              <CardDescription>
-                {active.name} · latest{' '}
-                <span className="font-semibold text-foreground">{latestBpm} BPM</span>
-              </CardDescription>
-            )}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <TrendingUp className="size-4" />
+            </div>
+            <div className="min-w-0">
+              <CardTitle className="text-sm font-bold">Tempo progression</CardTitle>
+              <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                {latestBpm ? `Latest ${latestBpm} BPM` : 'Saved snapshots'}
+              </p>
+            </div>
           </div>
           {groups.length > 1 && (
             <Select value={active?.name} onValueChange={setSelectedName}>
-              <SelectTrigger className="h-9 w-[180px] min-w-0 text-xs">
+              <SelectTrigger className="h-10 w-[180px] min-w-0 text-xs" aria-label="Exercise">
                 <SelectValue className="truncate" placeholder="Choose exercise" />
               </SelectTrigger>
               <SelectContent>
@@ -79,6 +79,14 @@ const TempoProgressionChart = () => {
         </div>
       </CardHeader>
       <CardContent>
+        {data.length === 0 ? (
+          <EmptyState
+            icon={TrendingUp}
+            title="No tempos saved yet"
+            description="Save a snapshot while you practise and your tempo line starts here."
+            className="h-[260px]"
+          />
+        ) : (
         <div className="h-[260px] w-full">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
@@ -101,6 +109,7 @@ const TempoProgressionChart = () => {
                 />
                 <YAxis
                   domain={['dataMin - 5', 'dataMax + 5']}
+                  allowDecimals={false}
                   axisLine={false}
                   tickLine={false}
                   tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
@@ -130,6 +139,7 @@ const TempoProgressionChart = () => {
               </AreaChart>
             </ResponsiveContainer>
           </div>
+        )}
       </CardContent>
     </Card>
   );

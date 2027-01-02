@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useMemo, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { 
   ALL_SCALE_ITEMS, ScaleItem, Articulation, TempoLevel, 
   DirectionType, HandConfiguration, RhythmicPermutation, AccentDistribution, OctaveConfiguration,
@@ -7,12 +7,14 @@ import {
   PRACTICE_GRADES, getGradeRequirements, parseScalePermutationId,
   ARPEGGIO_TYPES,
   REVIEW_INTERVALS, getNextReviewDate, isReviewDue, getDaysOverdue,
-  UserElective, getElectives
+  UserElective, getElectives,
+  saveElective as storeElective, deleteElective as removeStoredElective
 } from '@/lib/scales';
 import { useSupabaseSession } from '@/hooks/use-supabase-session';
 import { supabase } from '@/integrations/supabase/client';
 import { showSuccess, showError } from '@/utils/toast';
 import { nextGoalBPM } from '@/lib/tempo';
+import { computeStreak, localDayKey } from '@/lib/streak';
 
 // --- Types ---
 
@@ -141,16 +143,16 @@ interface ScalesContextType {
   updateScaleMasteryBPM: (scalePermutationId: string, newBPM: number) => void;
   updateExerciseMasteryBPM: (exerciseId: string, newBPM: number) => void;
   markReviewed: (scalePermutationId: string) => Promise<void>;
-  addLogEntry: (entry: Omit<PracticeLogEntry, 'id' | 'timestamp'>) => void;
+  /** Resolves false when the entry could not be saved. */
+  addLogEntry: (entry: Omit<PracticeLogEntry, 'id' | 'timestamp'>) => Promise<boolean>;
   allScales: ScaleItem[];
   allDohnanyi: DohnanyiItem[];
   allDohnanyiCombinations: typeof ALL_DOHNANYI_COMBINATIONS;
   allHanon: HanonItem[];
   allHanonCombinations: typeof ALL_HANON_COMBINATIONS;
   refetchData: () => Promise<void>;
-  clearExerciseMastery: () => Promise<void>;
-  clearScaleMastery: () => Promise<void>;
-  clearAllLogs: () => Promise<void>;
+  /** Deletes logs, scale mastery and exercise mastery. Resolves false if any step failed. */
+  clearPracticeData: () => Promise<boolean>;
   electives: UserElective[];
   saveElective: (elective: UserElective) => void;
   deleteElective: (id: string) => void;
@@ -172,11 +174,26 @@ export const ScalesProvider: React.FC<React.PropsWithChildren> = ({ children }) 
   const [exerciseMasteryBPMMap, setExerciseMasteryBPMMap] = useState<Record<string, number>>({});
   const [reviewScheduleMap, setReviewScheduleMap] = useState<Record<string, ReviewScheduleEntry>>({});
   const [log, setLog] = useState<PracticeLogEntry[]>([]);
-  const [streak, setStreak] = useState<PracticeStreak>({ current_streak: 0, longest_streak: 0, last_practice_date: '' });
+  const [storedStreak, setStoredStreak] = useState<PracticeStreak>({ current_streak: 0, longest_streak: 0, last_practice_date: '' });
   const [electives, setElectives] = useState<UserElective[]>([]);
   const [isDataLoading, setIsDataLoading] = useState(true);
 
   const isLoading = isSessionLoading || isDataLoading;
+
+  // Latest log for async writers, which must not count from a stale closure.
+  const logRef = useRef(log);
+  logRef.current = log;
+
+  // The stored row is only refreshed on save, so a lapsed streak would linger.
+  // Derive the current streak from the log itself.
+  const streak = useMemo<PracticeStreak>(() => {
+    const current = computeStreak(log.map((entry) => entry.timestamp));
+    return {
+      ...storedStreak,
+      current_streak: current,
+      longest_streak: Math.max(current, storedStreak.longest_streak),
+    };
+  }, [log, storedStreak]);
 
   const fetchData = useCallback(async (id: string): Promise<boolean> => {
     let ok = true;
@@ -265,7 +282,7 @@ export const ScalesProvider: React.FC<React.PropsWithChildren> = ({ children }) 
           ok = false;
         }
       } else if (streakData) {
-        setStreak(streakData as PracticeStreak);
+        setStoredStreak(streakData as PracticeStreak);
       }
 
       // Load review schedule
@@ -308,12 +325,12 @@ export const ScalesProvider: React.FC<React.PropsWithChildren> = ({ children }) 
   }, []);
 
   const saveElective = useCallback((elective: UserElective) => {
-    saveElective(elective);
+    storeElective(elective);
     loadElectives();
   }, [loadElectives]);
 
   const deleteElective = useCallback((id: string) => {
-    deleteElective(id);
+    removeStoredElective(id);
     loadElectives();
   }, [loadElectives]);
 
@@ -328,7 +345,7 @@ export const ScalesProvider: React.FC<React.PropsWithChildren> = ({ children }) 
       setExerciseMasteryBPMMap({});
       setReviewScheduleMap({});
       setLog([]);
-      setStreak({ current_streak: 0, longest_streak: 0, last_practice_date: '' });
+      setStoredStreak({ current_streak: 0, longest_streak: 0, last_practice_date: '' });
       setElectives([]);
       setIsDataLoading(false);
     }
@@ -344,42 +361,17 @@ export const ScalesProvider: React.FC<React.PropsWithChildren> = ({ children }) 
     if (ok) showSuccess("Practice data refreshed!");
   }, [userId, fetchData, loadElectives]);
 
-  const clearExerciseMastery = useCallback(async () => {
-    if (!userId) return;
-    const { error } = await supabase.from('exercise_mastery').delete().eq('user_id', userId).like('exercise_id', 'Dohnanyi-%');
-    if (error) {
-      showError("Failed to clear Dohnányi mastery.");
-      return;
-    }
-    const { error: hanonError } = await supabase.from('exercise_mastery').delete().eq('user_id', userId).like('exercise_id', 'Hanon-%');
-    if (hanonError) {
-      showError("Failed to clear Hanon mastery.");
-      return;
-    }
-    await fetchData(userId);
-    showSuccess("Exercise mastery cleared!");
-  }, [userId, fetchData]);
-
-  const clearScaleMastery = useCallback(async () => {
-    if (!userId) return;
-    const { error } = await supabase.from('scale_permutations_mastery').delete().eq('user_id', userId);
-    if (error) {
-      showError("Failed to clear scale mastery.");
-      return;
-    }
-    await fetchData(userId);
-    showSuccess("Scale mastery cleared!");
-  }, [userId, fetchData]);
-
-  const clearAllLogs = useCallback(async () => {
-    if (!userId) return;
-    const { error } = await supabase.from('practice_logs').delete().eq('user_id', userId);
-    if (error) {
-      showError("Failed to clear practice logs.");
-      return;
-    }
-    await fetchData(userId);
-    showSuccess("Practice logs cleared!");
+  const clearPracticeData = useCallback(async (): Promise<boolean> => {
+    if (!userId) return false;
+    const results = await Promise.all([
+      supabase.from('practice_logs').delete().eq('user_id', userId),
+      supabase.from('exercise_mastery').delete().eq('user_id', userId).like('exercise_id', 'Dohnanyi-%'),
+      supabase.from('exercise_mastery').delete().eq('user_id', userId).like('exercise_id', 'Hanon-%'),
+      supabase.from('scale_permutations_mastery').delete().eq('user_id', userId),
+    ]);
+    // Refetch even after a partial failure so the screen shows what is really left.
+    const refreshed = await fetchData(userId);
+    return refreshed && results.every(({ error }) => !error);
   }, [userId, fetchData]);
 
   const nextFocus: NextFocus = useMemo(() => {
@@ -472,7 +464,7 @@ export const ScalesProvider: React.FC<React.PropsWithChildren> = ({ children }) 
       if (improvement < 3) {
         result = { 
           plateau: true, 
-          message: `Plateau detected: ${bpms.length} sessions in 30 days, only +${improvement} BPM improvement. Try different articulation, rhythm, or hand config.` 
+          message: `Plateau detected: ${bpms.length} sessions in 30 days, ${improvement >= 0 ? '+' : ''}${improvement} BPM overall. Try different articulation, rhythm, or hand config.` 
         };
       } else {
         result = { plateau: false };
@@ -803,77 +795,43 @@ export const ScalesProvider: React.FC<React.PropsWithChildren> = ({ children }) 
     }));
   }, [userId, reviewScheduleMap]);
 
-  const recalculateAndSaveStreak = useCallback(async () => {
+  const saveStreak = useCallback(async (entries: PracticeLogEntry[]) => {
     if (!userId) return;
-    const sortedLogs = [...log].sort((a, b) => b.timestamp - a.timestamp);
-    if (sortedLogs.length === 0) return;
+    const current = computeStreak(entries.map((entry) => entry.timestamp));
+    const next: PracticeStreak = {
+      current_streak: current,
+      longest_streak: Math.max(current, storedStreak.longest_streak),
+      last_practice_date: localDayKey(new Date()),
+    };
+    const { error } = await supabase
+      .from('practice_streaks')
+      .upsert({ user_id: userId, ...next }, { onConflict: 'user_id' });
+    if (!error) setStoredStreak(next);
+  }, [userId, storedStreak.longest_streak]);
 
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const yesterday = new Date(today);
-    yesterday.setDate(yesterday.getDate() - 1);
-
-    const practicedToday = sortedLogs.some(l => {
-      const d = new Date(l.timestamp);
-      d.setHours(0, 0, 0, 0);
-      return d.getTime() === today.getTime();
-    });
-    const practicedYesterday = sortedLogs.some(l => {
-      const d = new Date(l.timestamp);
-      d.setHours(0, 0, 0, 0);
-      return d.getTime() === yesterday.getTime();
-    });
-
-    if (!practicedToday && !practicedYesterday) return;
-
-    let checkDate = practicedToday ? today : yesterday;
-    let currentStreak = 0;
-    while (sortedLogs.some(l => {
-      const d = new Date(l.timestamp);
-      d.setHours(0, 0, 0, 0);
-      return d.getTime() === checkDate.getTime();
-    })) {
-      currentStreak++;
-      checkDate = new Date(checkDate);
-      checkDate.setDate(checkDate.getDate() - 1);
-    }
-
-    const longestStreak = Math.max(currentStreak, streak.longest_streak);
-
-    const { error } = await supabase.from('practice_streaks').upsert({
-      user_id: userId,
-      current_streak: currentStreak,
-      longest_streak: longestStreak,
-      last_practice_date: today.toISOString().split('T')[0],
-    }, { onConflict: 'user_id' });
-
-    if (!error) {
-      setStreak({ current_streak: currentStreak, longest_streak: longestStreak, last_practice_date: today.toISOString().split('T')[0] });
-    }
-  }, [userId, log, streak.longest_streak]);
-
-  const addLogEntry = useCallback(async (entry: Omit<PracticeLogEntry, 'id' | 'timestamp'>) => {
+  const addLogEntry = useCallback(async (entry: Omit<PracticeLogEntry, 'id' | 'timestamp'>): Promise<boolean> => {
     if (!userId) {
       showError("Please log in to save progress.");
-      return;
+      return false;
     }
     const { data, error } = await supabase.from('practice_logs').insert({ user_id: userId, duration_minutes: entry.durationMinutes, scales_practiced: entry.itemsPracticed, notes: entry.notes }).select('id, created_at').single();
     if (error || !data) {
       showError("Failed to save practice session.");
-      return;
+      return false;
     }
     const finalEntry: PracticeLogEntry = { ...entry, id: data.id, timestamp: new Date(data.created_at).getTime() };
     setLog(prev => [finalEntry, ...prev]);
-    await recalculateAndSaveStreak();
-  }, [userId, recalculateAndSaveStreak]);
+    await saveStreak([finalEntry, ...logRef.current]);
+    return true;
+  }, [userId, saveStreak]);
 
   const contextValue = useMemo(() => ({
     progressMap, scaleMasteryBPMMap, exerciseMasteryBPMMap, reviewScheduleMap, log, streak, isLoading, nextFocus,
     updatePracticeStatus, updateScaleMasteryBPM, updateExerciseMasteryBPM, markReviewed, addLogEntry,
     allScales: ALL_SCALE_ITEMS, allDohnanyi: ALL_DOHNANYI_ITEMS, allDohnanyiCombinations: ALL_DOHNANYI_COMBINATIONS,
-    allHanon: ALL_HANON_ITEMS, allHanonCombinations: ALL_HANON_COMBINATIONS, refetchData, clearExerciseMastery, clearScaleMastery, clearAllLogs,
+    allHanon: ALL_HANON_ITEMS, allHanonCombinations: ALL_HANON_COMBINATIONS, refetchData, clearPracticeData,
     electives, saveElective, deleteElective
-  }), [progressMap, scaleMasteryBPMMap, exerciseMasteryBPMMap, reviewScheduleMap, log, streak, isLoading, nextFocus, updatePracticeStatus, updateScaleMasteryBPM, updateExerciseMasteryBPM, markReviewed, addLogEntry, refetchData, clearExerciseMastery, clearScaleMastery, clearAllLogs, electives, saveElective, deleteElective]);
+  }), [progressMap, scaleMasteryBPMMap, exerciseMasteryBPMMap, reviewScheduleMap, log, streak, isLoading, nextFocus, updatePracticeStatus, updateScaleMasteryBPM, updateExerciseMasteryBPM, markReviewed, addLogEntry, refetchData, clearPracticeData, electives, saveElective, deleteElective]);
 
   return <ScalesContext.Provider value={contextValue}>{children}</ScalesContext.Provider>;
 };

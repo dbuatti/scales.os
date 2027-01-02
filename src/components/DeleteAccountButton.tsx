@@ -100,7 +100,7 @@ const DeleteAccountButton: React.FC<DeleteAccountButtonProps> = ({ onDeleted }) 
     <AlertDialog open={open} onOpenChange={setOpenSafely}>
       <AlertDialogTrigger asChild>
         <Button variant="destructive" size="sm" className="h-10 w-full font-bold">
-          <Trash2 className="mr-2 size-4" />
+          <Trash2 className="size-4" />
           Delete my Scales data
         </Button>
       </AlertDialogTrigger>

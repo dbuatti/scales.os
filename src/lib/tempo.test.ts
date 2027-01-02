@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clampBpm, exerciseProgress, nextGoalBPM, stepBpm } from './tempo';
+import { clampBpm, exerciseProgress, nextGoalBPM, stepBpm, unclaimedMinutes } from './tempo';
 
 describe('clampBpm', () => {
   it('clamps to the supported range', () => {
@@ -42,5 +42,19 @@ describe('exerciseProgress', () => {
   it('clamps progress and never reports negative tempo remaining', () => {
     expect(exerciseProgress(35, 40, 43).percentage).toBe(0);
     expect(exerciseProgress(50, 40, 43)).toEqual({ percentage: 100, remaining: 0 });
+  });
+});
+
+describe('unclaimedMinutes', () => {
+  it('splits a session across saves without counting any minute twice', () => {
+    const first = unclaimedMinutes(300, 0);
+    const second = unclaimedMinutes(600, first * 60);
+    expect([first, second]).toEqual([5, 5]);
+  });
+
+  it('rounds from 30 seconds and never goes negative', () => {
+    expect(unclaimedMinutes(29, 0)).toBe(0);
+    expect(unclaimedMinutes(30, 0)).toBe(1);
+    expect(unclaimedMinutes(35, 60)).toBe(0);
   });
 });

@@ -81,7 +81,7 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children, headerRightContent, hea
                         ) : location.pathname === '/login' ? null : (
                             <Button asChild variant="default" className="font-semibold">
                                 <Link to="/login">
-                                    <User className="mr-2 size-4" aria-hidden="true" />
+                                    <User className="size-4" aria-hidden="true" />
                                     Sign in
                                 </Link>
                             </Button>
@@ -159,7 +159,7 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children, headerRightContent, hea
                     role="status"
                     className="fixed bottom-24 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border border-border/60 bg-card/95 px-3.5 py-2 text-[11px] font-semibold text-foreground shadow-lg backdrop-blur md:bottom-6"
                 >
-                    <WifiOff className="size-3.5 text-accent" aria-hidden="true" />
+                    <WifiOff className="size-3.5 text-highlight" aria-hidden="true" />
                     Offline — practice still works
                 </div>
             )}

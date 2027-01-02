@@ -4,6 +4,7 @@ import { Progress } from '@/components/ui/progress';
 import { 
     PRACTICE_GRADES, getGradeRequirements, GradeRequirement
 } from '@/lib/scales';
+import { isRequirementMet } from '@/lib/mastery';
 import { useScales } from '@/context/ScalesContext';
 import { cn } from '@/lib/utils';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
@@ -22,29 +23,12 @@ const GradeTracker: React.FC = () => {
                 return { ...grade, totalRequired: 0, masteredCount: 0, completion: 0 };
             }
 
-            let masteredCount = 0;
-            
-            requirements.forEach(req => {
-                let isMastered = false;
-                
-                if (req.type === 'scale') {
-                    const highestBPM = scaleMasteryBPMMap[req.scalePermutationId] || 0;
-                    if (highestBPM >= req.requiredBPM) {
-                        isMastered = true;
-                    }
-                } else {
-                    const highestBPM = exerciseMasteryBPMMap[req.practiceId] || 0;
-                    if (highestBPM >= req.requiredBPM) {
-                        isMastered = true;
-                    }
-                }
-                
-                if (isMastered) {
-                    masteredCount++;
-                }
-            });
+            const masteredCount = requirements.filter(req =>
+                isRequirementMet(req, scaleMasteryBPMMap, exerciseMasteryBPMMap)
+            ).length;
 
-            const completion = Math.round((masteredCount / totalRequired) * 100);
+            // Floor, so a grade only reads 100% once every requirement is met.
+            const completion = Math.floor((masteredCount / totalRequired) * 100);
             
             return {
                 ...grade,
@@ -119,9 +103,9 @@ const GradeTracker: React.FC = () => {
 
                 <Collapsible>
                     <CollapsibleTrigger asChild>
-                        <Button variant="ghost" className="h-auto w-full justify-between border-t border-border/60 p-0 pt-4 text-xs font-bold uppercase tracking-widest text-muted-foreground hover:text-foreground">
+                        <Button variant="ghost" className="group h-auto w-full justify-between rounded-none border-t border-border/60 p-0 pt-4 text-xs font-bold uppercase tracking-widest text-muted-foreground hover:bg-transparent hover:text-foreground">
                             Curriculum overview
-                            <ChevronDown className="h-4 w-4 transition-transform data-[state=open]:rotate-180" />
+                            <ChevronDown className="h-4 w-4 transition-transform group-data-[state=open]:rotate-180" />
                         </Button>
                     </CollapsibleTrigger>
                     <CollapsibleContent className="space-y-3 pt-4">
@@ -131,7 +115,7 @@ const GradeTracker: React.FC = () => {
                                 grade.completion === 100 ? "border-success/30 bg-success/5" : "border-border/50 bg-muted/20"
                             )}>
                                 <div className="flex justify-between text-[10px] font-bold uppercase tracking-widest">
-                                    <span className={cn(grade.completion === 100 ? 'text-success' : 'text-muted-foreground')}>Grade {grade.id}: {grade.name}</span>
+                                    <span className={cn(grade.completion === 100 ? 'text-success' : 'text-muted-foreground')}>{grade.name}</span>
                                     <span className={cn('tabular-nums', grade.completion === 100 ? 'text-success' : 'text-foreground')}>{grade.completion}%</span>
                                 </div>
                                 <Progress value={grade.completion} className={cn("h-1.5", grade.completion === 100 && "[&>div]:bg-success")} />

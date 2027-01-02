@@ -166,7 +166,7 @@ const PracticeSummaryPanel: React.FC<PracticeSummaryPanelProps> = ({
           size="sm"
           className="h-10 px-5 font-bold focus-scale"
         >
-          <Save className="mr-1.5 size-4" />
+          <Save className="size-4" />
           Save progress
         </Button>
         <Button
@@ -175,7 +175,7 @@ const PracticeSummaryPanel: React.FC<PracticeSummaryPanelProps> = ({
           onClick={onAdjust}
           className="h-10 px-3 text-xs font-bold text-muted-foreground hover:text-foreground focus-scale"
         >
-          <SlidersHorizontal className="mr-1.5 size-4" />
+          <SlidersHorizontal className="size-4" />
           Adjust exercise
         </Button>
       </div>

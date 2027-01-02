@@ -22,8 +22,11 @@
     --secondary-foreground: 240 10% 16%;
     --muted: 40 14% 95%;
     --muted-foreground: 240 5% 38%;
-    --accent: 250 60% 48%;
-    --accent-foreground: 0 0% 100%;
+    /* shadcn uses accent as the hover/selected wash, so it must stay quiet. */
+    --accent: 244 30% 94%;
+    --accent-foreground: 240 10% 11%;
+    /* Decorative second accent: streaks, badges, chart markers. */
+    --highlight: 250 60% 48%;
     --destructive: 0 65% 48%;
     --destructive-foreground: 0 0% 100%;
     --border: 40 12% 88%;

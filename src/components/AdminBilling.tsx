@@ -104,7 +104,7 @@ const AdminBilling: React.FC = () => {
               void waitlist.refetch();
             }}
           >
-            <RefreshCw className="mr-1.5 size-3" />
+            <RefreshCw className="size-3" />
             Refresh
           </Button>
         </div>

@@ -1,5 +1,6 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
+import { Slider } from '@/components/ui/slider';
 import { Progress } from '@/components/ui/progress';
 import { ArrowLeft, Check, Clock, Timer, TrendingUp, Trophy, Volume2, Play, Square, AlertTriangle } from 'lucide-react';
 import { cn, getScaleFamilyClasses, type ScaleFamily } from '@/lib/utils';
@@ -88,19 +89,19 @@ const PracticeModePanel: React.FC<PracticeModePanelProps> = ({
               {title}
             </h2>
             <div className="flex flex-wrap items-center gap-2">
-              <p className="text-sm font-medium text-white/70">{meta}</p>
+              <p className="text-sm font-medium text-white/80">{meta}</p>
               {handConfig && <HandPill handConfig={handConfig} />}
             </div>
           </div>
 
           {/* Plateau warning */}
           {plateau && plateauMessage && (
-            <div className="rounded-lg border border-warning/30 bg-warning/10 p-3 text-sm">
+            <div className="rounded-lg border border-white/20 bg-white/10 p-3 text-sm">
               <div className="flex items-start gap-2">
-                <AlertTriangle className="size-4 shrink-0 mt-0.5 text-warning" />
+                <AlertTriangle className="size-4 shrink-0 mt-0.5 text-white/80" />
                 <div>
-                  <p className="font-bold text-warning">Plateau detected</p>
-                  <p className="text-xs text-warning/80 mt-0.5">{plateauMessage}</p>
+                  <p className="font-bold text-white">Plateau detected</p>
+                  <p className="mt-0.5 text-xs text-white/80">{plateauMessage}</p>
                 </div>
               </div>
             </div>
@@ -109,10 +110,10 @@ const PracticeModePanel: React.FC<PracticeModePanelProps> = ({
           {/* Recently practiced indicator */}
           {recentlyPracticed && !plateau && (
             <div className="rounded-lg border border-white/20 bg-white/5 p-3 text-sm">
-              <div className="flex items-center gap-2 text-white/80">
-                <Clock className="size-4 shrink-0 text-white/70" aria-hidden="true" />
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-white/80">
+                <Clock className="size-4 shrink-0 text-white/80" aria-hidden="true" />
                 <p className="font-bold">Practised recently</p>
-                <p className="text-xs text-white/60 ml-2">Consider switching to a different permutation for interleaved practice.</p>
+                <p className="text-xs text-white/80">Consider switching to a different permutation for interleaved practice.</p>
               </div>
             </div>
           )}
@@ -120,21 +121,21 @@ const PracticeModePanel: React.FC<PracticeModePanelProps> = ({
           <div>
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-white/70">
+                <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-white/80">
                   Current tempo
                 </p>
                 <p className="tnum mt-1 text-7xl font-black leading-none tracking-tight sm:text-8xl">
                   {currentBpm}
                 </p>
-                <p className="mt-2 text-sm font-bold text-white/70">BPM</p>
+                <p className="mt-2 text-sm font-bold text-white/80">BPM</p>
               </div>
               {targetBpm && (
                 <div className="text-left sm:text-right">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-white/70">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-white/80">
                     Next milestone
                   </p>
                   <p className="tnum mt-1 text-3xl font-black tracking-tight">{targetBpm} BPM</p>
-                  <p className="mt-1 text-xs font-bold text-white/70">
+                  <p className="mt-1 text-xs font-bold text-white/80">
                     {remainingBpm > 0 ? `${remainingBpm} BPM to go` : 'Reached'}
                   </p>
                 </div>
@@ -149,18 +150,18 @@ const PracticeModePanel: React.FC<PracticeModePanelProps> = ({
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="flex items-center gap-3 rounded-xl bg-white/10 px-4 py-3">
-              <TrendingUp className="size-4 text-white/70" aria-hidden="true" />
+              <TrendingUp className="size-4 text-white/80" aria-hidden="true" />
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-wider text-white/60">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-white/80">
                   Exercise best
                 </p>
                 <p className="tnum text-lg font-black leading-tight">{exerciseBestBpm > 0 ? `${exerciseBestBpm} BPM` : '—'}</p>
               </div>
             </div>
             <div className="flex items-center gap-3 rounded-xl bg-white/10 px-4 py-3">
-              <Trophy className="size-4 text-white/70" aria-hidden="true" />
+              <Trophy className="size-4 text-white/80" aria-hidden="true" />
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-wider text-white/60">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-white/80">
                   All-time best
                 </p>
                 <p className="tnum text-lg font-black leading-tight">{overallBestBpm} BPM</p>
@@ -175,59 +176,57 @@ const PracticeModePanel: React.FC<PracticeModePanelProps> = ({
               disabled={!canSave}
               className="h-12 bg-white px-6 font-bold text-primary hover:bg-white/90"
             >
-              <Check className="mr-1.5 size-4" />
+              <Check className="size-4" />
               Save progress
             </Button>
-            <p className="text-xs text-white/60">S or Enter also saves a snapshot · Space starts and stops the click.</p>
+            <p className="text-xs text-white/80">S or Enter also saves · Space starts and stops the click.</p>
           </div>
         </div>
 
         <div className="rounded-2xl bg-white/10 p-5 backdrop-blur-sm space-y-5">
           {/* Metronome — large, obvious play/stop */}
           <div className="space-y-3">
-            <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-white/70">Metronome</p>
+            <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-white/80">Metronome</p>
             <Button
               onClick={toggleRun}
               size="lg"
               className={cn(
                 'w-full h-16 rounded-xl font-bold tracking-wide text-lg focus-scale',
                 isRunning
-                  ? 'bg-destructive text-destructive-foreground hover:bg-destructive/90 shadow-destructive/25'
-                  : 'bg-primary text-primary-foreground hover:bg-primary/90 shadow-primary/25'
+                  ? 'bg-white/15 text-white hover:bg-white/25 hover:text-white'
+                  : 'bg-white text-primary hover:bg-white/90'
               )}
             >
               {isRunning ? (
                 <>
-                  <Square className="mr-2 size-5" />
-                  STOP
+                  <Square className="size-5" />
+                  Stop
                 </>
               ) : (
                 <>
-                  <Play className="mr-2 size-5" />
-                  START
+                  <Play className="size-5" />
+                  Start
                 </>
               )}
             </Button>
-            <div className="flex items-center justify-between gap-3 text-xs text-white/60">
+            <div className="flex items-center justify-between gap-3 text-xs text-white/80">
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={toggleMuted}
-                className="h-10 min-w-10 px-3 text-white/70 hover:bg-white/10 hover:text-white"
+                className="h-10 min-w-10 px-3 text-white/80 hover:bg-white/10 hover:text-white"
               >
                 {isMuted ? 'Unmute' : 'Mute'}
               </Button>
               <div className="flex items-center gap-2 flex-1">
-                <Volume2 className="size-3.5 text-white/50" />
-                <input
-                  type="range"
-                  min="0"
-                  max="100"
-                  step="1"
-                  value={Math.round(volume * 100)}
-                  onChange={(e) => setVolume(Number(e.target.value) / 100)}
-                  className="flex-1 h-2 accent-primary"
+                <Volume2 className="size-3.5 text-white/80" />
+                <Slider
+                  value={[volume * 100]}
+                  onValueChange={([next]) => setVolume(next / 100)}
+                  max={100}
+                  step={1}
                   aria-label="Metronome volume"
+                  className="flex-1 [&>span:first-child]:bg-white/25 [&>span:first-child>span]:bg-white [&_[role=slider]]:size-4 [&_[role=slider]]:border-white"
                 />
                 <span className="tnum w-10 text-right">{Math.round(volume * 100)}%</span>
               </div>
@@ -236,14 +235,14 @@ const PracticeModePanel: React.FC<PracticeModePanelProps> = ({
 
           {/* Session timer */}
           <div className="border-t border-white/15 pt-5 space-y-2">
-            <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.22em] text-white/70">
+            <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.22em] text-white/80">
               <Timer className="size-3.5" />
               This session
             </p>
             <p className="tnum text-5xl font-black leading-none tracking-tight">
               {formatTimer(sessionSeconds)}
             </p>
-            <p className="text-xs font-medium text-white/60">
+            <p className="text-xs font-medium text-white/80">
               Recorded when you save your progress.
             </p>
           </div>

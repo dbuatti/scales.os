@@ -14,6 +14,7 @@ import { showSuccess, showError } from '@/utils/toast';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { cn, shallowEqual, getHandColorClasses, getHandDotClass, getScaleFamily, getScaleFamilyClasses, getScaleTypeColorClasses } from '@/lib/utils';
 import { Label } from '@/components/ui/label';
+import { usePracticeTransport } from '@/context/PracticeTransportContext';
 import { useGlobalBPM, SNAPSHOT_DEBOUNCE_MS, ActivePracticeItem } from '@/context/GlobalBPMContext';
 import { nextGoalBPM, getConsistencyCount, CONSISTENCY_REQUIRED } from '@/lib/tempo';
 
@@ -82,15 +83,13 @@ interface ScalePracticePanelProps {
         item: NextFocus & { type: 'scale' | 'arpeggio' | 'review' };
         nonce: number;
     } | null;
-    /** Elapsed session seconds, lifted to the page so the timer can live in the tools rail. */
-    sessionSeconds: number;
     /** Practice log for consistency checking. */
     log: PracticeLogEntry[];
 }
 
 const ScalePracticePanel: React.FC<ScalePracticePanelProps> = ({ 
   currentBPM, addLogEntry, updateScaleMasteryBPM, scaleMasteryBPMMap, allScales, 
-  activeTab, family, suggestedScalePermutation, quickPick, suggestionRequest, sessionSeconds,
+  activeTab, family, suggestedScalePermutation, quickPick, suggestionRequest,
   log
 }) => {
   
@@ -106,6 +105,7 @@ const ScalePracticePanel: React.FC<ScalePracticePanelProps> = ({
   } = useGlobalBPM();
 
   const { markReviewed } = useScales();
+  const { claimSessionMinutes, releaseSessionMinutes } = usePracticeTransport();
   
   const lastSnapshotAtRef = useRef<number>(0);
   const lastHandledQuickPickNonceRef = useRef<number>(0);
@@ -351,8 +351,9 @@ const ScalePracticePanel: React.FC<ScalePracticePanelProps> = ({
     const existingConsistency = getConsistencyCount(log, scalePermutationId, currentBPM);
     const consistencyMet = existingConsistency >= CONSISTENCY_REQUIRED - 1;
 
-    addLogEntry({
-      durationMinutes: Math.round(sessionSeconds / 60) || 0,
+    const durationMinutes = claimSessionMinutes();
+    void addLogEntry({
+      durationMinutes,
       itemsPracticed: [{
         type: 'scale',
         scaleId: scaleItem.id,
@@ -366,6 +367,8 @@ const ScalePracticePanel: React.FC<ScalePracticePanelProps> = ({
         scalePermutationId: scalePermutationId,
       }],
       notes: `Snapshot: ${scaleItem.key} ${scaleItem.type} at ${currentBPM} BPM`,
+    }).then((saved) => {
+      if (!saved) releaseSessionMinutes(durationMinutes);
     });
 
     // Auto-nudge BPM after snapshot only if consistency requirement is met
@@ -389,7 +392,7 @@ const ScalePracticePanel: React.FC<ScalePracticePanelProps> = ({
       void markReviewed(scalePermutationId);
       showSuccess('Review complete! Next review scheduled.');
     }
-  }, [currentBPM, result, highestMasteredBPM, sessionSeconds, updateScaleMasteryBPM, addLogEntry, selectedArticulation, selectedDirection, selectedHandConfig, selectedRhythm, selectedAccent, selectedOctaves, autoNudgeBPMOnSnapshot, nextBPMGoal, log, suggestedScalePermutation, markReviewed]);
+  }, [currentBPM, result, highestMasteredBPM, claimSessionMinutes, releaseSessionMinutes, updateScaleMasteryBPM, addLogEntry, selectedArticulation, selectedDirection, selectedHandConfig, selectedRhythm, selectedAccent, selectedOctaves, autoNudgeBPMOnSnapshot, nextBPMGoal, log, suggestedScalePermutation, markReviewed]);
 
   useEffect(() => {
     const currentHighestBPMForActivePermutation = getHighestBPMForCurrentPermutation();
@@ -452,7 +455,7 @@ const ScalePracticePanel: React.FC<ScalePracticePanelProps> = ({
                             title="Randomize the permutation"
                             aria-label="Randomize the permutation"
                           >
-                            <Shuffle className="mr-1.5 h-3.5 w-3.5" />
+                            <Shuffle className="h-3.5 w-3.5" />
                             Randomize
                         </Button>
                     </div>
@@ -548,11 +551,11 @@ const ScalePracticePanel: React.FC<ScalePracticePanelProps> = ({
                     aria-expanded={advancedOpen}
                     className="text-xs font-bold focus-scale"
                   >
-                    <ChevronDown className={cn('w-4 h-4 mr-1 transition-transform', !advancedOpen && '-rotate-90')} />
+                    <ChevronDown className={cn('w-4 h-4 transition-transform', !advancedOpen && '-rotate-90')} />
                     {advancedOpen ? 'Hide' : 'Show'}
                   </Button>
                   <Button variant="ghost" size="sm" onClick={handleResetToStandard} className="text-xs font-bold focus-scale text-muted-foreground hover:text-destructive">
-                      <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
+                      <RotateCcw className="h-3.5 w-3.5" />
                       Reset
                   </Button>
                 </div>
@@ -562,8 +565,8 @@ const ScalePracticePanel: React.FC<ScalePracticePanelProps> = ({
         <>
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Presets:</span>
-          <Button size="sm" variant="outline" className="h-10 text-xs font-bold focus-scale" onClick={() => { setArticulationAndAdjust('Legato'); setIsPermutationManuallyAdjusted(true); }}>Legato</Button>
-          <Button size="sm" variant="outline" className="h-10 text-xs font-bold focus-scale" onClick={() => { setArticulationAndAdjust('Staccato'); setIsPermutationManuallyAdjusted(true); }}>Staccato</Button>
+          <Button size="sm" variant="outline" className="h-10 text-xs font-bold focus-scale" onClick={() => { setArticulationAndAdjust('Legato'); }}>Legato</Button>
+          <Button size="sm" variant="outline" className="h-10 text-xs font-bold focus-scale" onClick={() => { setArticulationAndAdjust('Staccato'); }}>Staccato</Button>
         </div>
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                 <PermutationSection 

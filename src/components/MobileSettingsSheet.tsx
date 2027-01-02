@@ -72,7 +72,7 @@ const MobileSettingsSheet: React.FC<MobileSettingsSheetProps> = ({ open, onOpenC
               onClick={onLogout}
               className="h-10 w-full font-bold"
             >
-              <LogOut className="mr-2 size-4" />
+              <LogOut className="size-4" />
               Log out
             </Button>
           </div>

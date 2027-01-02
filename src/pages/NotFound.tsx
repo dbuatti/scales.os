@@ -30,7 +30,7 @@ const NotFound = () => {
           </div>
           <Button asChild className="w-full font-bold focus-scale">
             <Link to="/">
-              <Home className="mr-2 h-4 w-4" aria-hidden="true" />
+              <Home className="h-4 w-4" aria-hidden="true" />
               Back to home
             </Link>
           </Button>
@@ -38,7 +38,7 @@ const NotFound = () => {
             {SECTIONS.map(({ to, label, icon: Icon }) => (
               <Button key={label} asChild variant="ghost" size="sm" className="min-h-10 font-semibold text-muted-foreground hover:text-primary">
                 <Link to={to} aria-label={`Go to ${label}`}>
-                  <Icon className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                  <Icon className="h-4 w-4" aria-hidden="true" />
                   {label}
                 </Link>
               </Button>

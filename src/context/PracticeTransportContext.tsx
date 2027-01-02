@@ -1,6 +1,7 @@
 "use client";
 
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { unclaimedMinutes } from '@/lib/tempo';
 
 interface PracticeTransportContextType {
   sessionSeconds: number;
@@ -11,6 +12,13 @@ interface PracticeTransportContextType {
   pauseTimer: () => void;
   resetTimer: () => void;
   endPractice: () => void;
+  /**
+   * Whole minutes practised since the last save, marked as saved. Several
+   * snapshots in one session therefore add up to the session, not a multiple.
+   */
+  claimSessionMinutes: () => number;
+  /** Hand claimed minutes back when the save failed. */
+  releaseSessionMinutes: (minutes: number) => void;
 }
 
 const PracticeTransportContext = createContext<PracticeTransportContextType | undefined>(undefined);
@@ -25,6 +33,19 @@ export const PracticeTransportProvider: React.FC<{ children: React.ReactNode }> 
   const [isTimerRunning, setIsTimerRunning] = useState(false);
   const [isPracticeMode, setIsPracticeMode] = useState(false);
 
+  const sessionSecondsRef = useRef(sessionSeconds);
+  sessionSecondsRef.current = sessionSeconds;
+  const claimedSecondsRef = useRef(0);
+
+  const claimSessionMinutes = useCallback(() => {
+    const minutes = unclaimedMinutes(sessionSecondsRef.current, claimedSecondsRef.current);
+    claimedSecondsRef.current += minutes * 60;
+    return minutes;
+  }, []);
+  const releaseSessionMinutes = useCallback((minutes: number) => {
+    claimedSecondsRef.current = Math.max(0, claimedSecondsRef.current - minutes * 60);
+  }, []);
+
   const startTimer = useCallback(() => setIsTimerRunning(true), []);
   const startPractice = useCallback(() => {
     setIsPracticeMode(true);
@@ -34,6 +55,7 @@ export const PracticeTransportProvider: React.FC<{ children: React.ReactNode }> 
   const resetTimer = useCallback(() => {
     setIsTimerRunning(false);
     setSessionSeconds(0);
+    claimedSecondsRef.current = 0;
   }, []);
   const endPractice = useCallback(() => {
     setIsPracticeMode(false);
@@ -56,6 +78,8 @@ export const PracticeTransportProvider: React.FC<{ children: React.ReactNode }> 
       pauseTimer,
       resetTimer,
       endPractice,
+      claimSessionMinutes,
+      releaseSessionMinutes,
     }),
     [
       sessionSeconds,
@@ -66,6 +90,8 @@ export const PracticeTransportProvider: React.FC<{ children: React.ReactNode }> 
       pauseTimer,
       resetTimer,
       endPractice,
+      claimSessionMinutes,
+      releaseSessionMinutes,
     ],
   );
 

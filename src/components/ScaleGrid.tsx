@@ -6,7 +6,7 @@ import {
   getScalePermutationId, getTempoLevelBPMThreshold, cleanString
 } from '@/lib/scales';
 import { cn } from '@/lib/utils';
-import { Check, X, Clock, Search } from 'lucide-react';
+import { Check, Minus, Clock, Search } from 'lucide-react';
 import {
   Tooltip,
   TooltipContent,
@@ -19,24 +19,24 @@ import ScaleDetailDialog from './ScaleDetailDialog';
 const getStatusIcon = (status: ScaleStatus) => {
   switch (status) {
     case 'mastered':
-      return <Check className="w-4 h-4 text-success-foreground" />;
+      return <Check />;
     case 'practiced':
-      return <Clock className="w-4 h-4 text-warning-foreground" />;
+      return <Clock />;
     case 'untouched':
     default:
-      return <X className="w-4 h-4 text-muted-foreground" />;
+      return <Minus />;
   }
 };
 
 const getStatusClasses = (status: ScaleStatus) => {
   switch (status) {
     case 'mastered':
-      return 'bg-success hover:bg-success/90';
+      return 'border-success/40 bg-success/10 text-success hover:bg-success/15 hover:text-success';
     case 'practiced':
-      return 'bg-warning hover:bg-warning/90';
+      return 'border-warning/40 bg-warning/10 text-warning hover:bg-warning/15 hover:text-warning';
     case 'untouched':
     default:
-      return 'bg-muted/20 hover:bg-muted/40';
+      return 'border-border/60 bg-transparent text-muted-foreground hover:border-primary/30 hover:bg-muted/60 hover:text-foreground';
   }
 };
 
@@ -94,21 +94,21 @@ const getOverallStatus = (scaleItem: ScaleItem, scaleMasteryBPMMap: Record<strin
 };
 
 const ScaleCell = React.forwardRef<HTMLButtonElement, { item: ScaleItem; status: ScaleStatus }>(({ item, status, ...props }, ref) => {
-  const statusText = status === 'mastered' ? 'Fully Mastered' : status === 'practiced' ? 'In Progress' : 'Untouched';
+  const statusText = status === 'mastered' ? 'Mastered' : status === 'practiced' ? 'In progress' : 'Untouched';
 
   return (
     <Button
       ref={ref}
       variant="outline"
       className={cn(
-        "w-full h-10 flex items-center justify-center rounded-md transition-colors duration-150 border border-primary/30",
+        "h-10 w-full rounded-md px-2 transition-colors duration-150",
         getStatusClasses(status)
       )}
       aria-label={`${item.key} ${item.type} status: ${statusText}. Click for details.`}
       {...props}
     >
       {getStatusIcon(status)}
-      <span className="text-xs font-medium text-foreground hidden sm:inline ml-2">{statusText.split(' ')[0]}</span>
+      {status !== 'untouched' && <span className="hidden text-xs font-semibold sm:inline">{statusText}</span>}
     </Button>
   );
 });
@@ -119,11 +119,26 @@ const ScaleGrid = () => {
   const { allScales, scaleMasteryBPMMap } = useScales();
   const [searchQuery, setSearchQuery] = useState('');
 
+  // Each status scans every permutation, so compute once per mastery change, not per keystroke.
+  const statusByScaleId = useMemo(() => {
+    const practised = Object.keys(scaleMasteryBPMMap).filter((id) => scaleMasteryBPMMap[id] > 0);
+    return Object.fromEntries(
+      allScales.map((item): [string, ScaleStatus] => [
+        item.id,
+        practised.some((id) => id.startsWith(`${item.id}-`))
+          ? getOverallStatus(item, scaleMasteryBPMMap)
+          : 'untouched',
+      ]),
+    );
+  }, [allScales, scaleMasteryBPMMap]);
+
   const scaleTypes = useMemo(() => [...SCALE_TYPES, ...ARPEGGIO_TYPES], []);
 
   const filteredKeys = useMemo(() => {
     if (!searchQuery) return KEYS;
-    return KEYS.filter(key => key.toLowerCase().includes(searchQuery.toLowerCase()));
+    const matches = KEYS.filter(key => key.toLowerCase().includes(searchQuery.toLowerCase()));
+    // A type search ("minor") matches no key; keep every row and filter columns instead.
+    return matches.length > 0 ? matches : KEYS;
   }, [searchQuery]);
 
   const filteredTypes = useMemo(() => {
@@ -132,6 +147,8 @@ const ScaleGrid = () => {
     if (matchesKey) return scaleTypes;
     return scaleTypes.filter(type => type.toLowerCase().includes(searchQuery.toLowerCase()));
   }, [searchQuery, scaleTypes]);
+
+  const isEmpty = filteredKeys.length === 0 || filteredTypes.length === 0;
 
   const getScaleItem = (key: string, type: string): ScaleItem | undefined => {
     if (type === "Chromatic") {
@@ -153,17 +170,18 @@ const ScaleGrid = () => {
         />
       </div>
       <p className="sr-only" role="status">
-        {filteredKeys.length} of {KEYS.length} keys shown
+        {isEmpty ? 0 : filteredKeys.length} of {KEYS.length} keys shown
       </p>
 
-      <div className="overflow-hidden overflow-x-auto surface">
+      {!isEmpty && (
+      <div className="surface overflow-x-auto">
         <table className="min-w-full divide-y divide-border/60">
           <caption className="sr-only">Mastery status by key and scale type. Activate a cell for details.</caption>
           <thead>
             <tr className="bg-muted/50">
-              <th scope="col" className="sticky left-0 z-10 px-4 py-2 text-left text-xs font-medium text-muted-foreground bg-muted/50 border-r">Key</th>
+              <th scope="col" className="sticky left-0 z-10 px-4 py-2 text-left text-xs font-medium text-muted-foreground border-r bg-muted">Key</th>
               {filteredTypes.map(type => (
-                <th key={type} scope="col" className="px-4 py-2 text-center text-xs font-medium text-muted-foreground min-w-[120px]">
+                <th key={type} scope="col" className="px-4 py-2 min-w-[104px] text-center text-xs font-medium text-muted-foreground">
                   {type.replace(' Minor', ' Min').replace(' Major', ' Maj').replace(' Arpeggio', ' Arp')}
                 </th>
               ))}
@@ -171,20 +189,20 @@ const ScaleGrid = () => {
           </thead>
           <tbody className="divide-y divide-border/60">
             {filteredKeys.map(key => (
-              <tr key={key} className="hover:bg-accent/50 transition-colors">
+              <tr key={key} className="hover:bg-muted/40 transition-colors">
                 <th scope="row" className="sticky left-0 z-10 px-4 py-2 text-left whitespace-nowrap text-sm font-medium bg-card border-r">
                   {key}
                 </th>
                 {filteredTypes.map(type => {
                   const item = getScaleItem(key, type);
-                  if (type === "Chromatic" && key !== "C") return <td key={type} className="px-4 py-2"></td>;
-                  if (!item) return <td key={type} className="px-4 py-2"></td>;
+                  if (type === "Chromatic" && key !== "C") return <td key={type} className="px-1.5 py-1.5"></td>;
+                  if (!item) return <td key={type} className="px-1.5 py-1.5"></td>;
 
-                  const status = getOverallStatus(item, scaleMasteryBPMMap);
-                  const statusText = status === 'mastered' ? 'Fully Mastered' : status === 'practiced' ? 'In Progress' : 'Untouched';
+                  const status = statusByScaleId[item.id];
+                  const statusText = status === 'mastered' ? 'Mastered' : status === 'practiced' ? 'In progress' : 'Untouched';
 
                   return (
-                    <td key={type} className="px-4 py-2">
+                    <td key={type} className="px-1.5 py-1.5">
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <ScaleDetailDialog scaleItem={item}>
@@ -204,10 +222,11 @@ const ScaleGrid = () => {
           </tbody>
         </table>
       </div>
-      {filteredKeys.length === 0 && (
+      )}
+      {isEmpty && (
         <div className="flex flex-col items-center gap-2 py-10 text-center text-muted-foreground">
           <Search className="h-6 w-6 opacity-50" />
-          <p className="text-sm">No results found for "{searchQuery}"</p>
+          <p className="text-sm">No keys or scale types match &ldquo;{searchQuery}&rdquo;</p>
         </div>
       )}
     </div>

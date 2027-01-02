@@ -70,7 +70,7 @@ const PracticeProgressCard: React.FC<PracticeProgressCardProps> = ({
           </p>
           <p className="tnum mt-2 text-4xl font-black leading-none tracking-tight">
             {streak}
-            <span className="ml-1.5 text-sm font-bold text-muted-foreground">days</span>
+            <span className="ml-1.5 text-sm font-bold text-muted-foreground">{streak === 1 ? 'day' : 'days'}</span>
           </p>
         </div>
         <div>
@@ -88,7 +88,7 @@ const PracticeProgressCard: React.FC<PracticeProgressCardProps> = ({
 
       <div className="mt-7 space-y-2.5 border-t border-border/60 pt-6">
         <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-          <span>This week</span>
+          <span>Last 7 days</span>
           <span className="flex items-center gap-2">
             <span className="tnum">{weekMinutes} / {weeklyGoal} min</span>
             {onEditGoal && (
@@ -100,13 +100,13 @@ const PracticeProgressCard: React.FC<PracticeProgressCardProps> = ({
                 className="h-10 px-2 text-[11px] font-bold focus-scale"
                 aria-label="Edit weekly goal"
               >
-                <Pencil className="mr-1 size-3.5" />
+                <Pencil className="size-3.5" />
                 Edit
               </Button>
             )}
           </span>
         </div>
-        <Progress value={goalPercent} className="h-2" />
+        <Progress value={goalPercent} className="h-2" aria-label="Weekly goal progress" />
       </div>
     </section>
   );

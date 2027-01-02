@@ -18,7 +18,7 @@ describe('extractPracticePoints', () => {
       ]),
     ]);
     expect(points).toHaveLength(2);
-    expect(points[0]).toMatchObject({ name: 'C-Major', bpm: 60, timestamp: 1000 });
+    expect(points[0]).toMatchObject({ name: 'C Major', bpm: 60, timestamp: 1000 });
     expect(points[1]).toMatchObject({ name: 'Hanon No. 1', bpm: 80 });
   });
 

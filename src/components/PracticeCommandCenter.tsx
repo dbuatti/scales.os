@@ -3,7 +3,7 @@
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { useScales, NextFocus } from '@/context/ScalesContext';
 import ScalePracticePanel from './ScalePracticePanel';
-import { cn, getScaleFamily } from '@/lib/utils';
+import { cn, getScaleFamily, isArpeggioType } from '@/lib/utils';
 import { useGlobalBPM } from '@/context/GlobalBPMContext';
 import { Link, useNavigate } from 'react-router-dom';
 import PracticeSummaryPanel from './PracticeSummaryPanel';
@@ -104,7 +104,14 @@ const PracticeCommandCenter: React.FC = () => {
   } | null>(null);
   const firstLogTracked = useRef(false);
 
-  const { sessionSeconds, isPracticeMode, startPractice } = usePracticeTransport();
+  // Suggestions can load an arpeggio without going through the family picker;
+  // keep the picker on whatever is actually loaded.
+  const activeScaleType = activePracticeItem?.type === 'scale' ? activePracticeItem.scaleType : null;
+  useEffect(() => {
+    if (activeScaleType) setMode(isArpeggioType(activeScaleType) ? 'arpeggios' : 'scales');
+  }, [activeScaleType]);
+
+  const { isPracticeMode, startPractice } = usePracticeTransport();
 
   useEffect(() => {
     if (firstLogTracked.current || log.length === 0) return;
@@ -152,7 +159,7 @@ const PracticeCommandCenter: React.FC = () => {
     async (item: NextFocus) => {
       if (!item) return;
       if (item.type === 'dohnanyi' || item.type === 'hanon') {
-        showSuccess(`Opening Technical for ${item.name}`);
+        showSuccess(`Opening the Reader for ${item.name}.`);
         navigate('/reader');
         return;
       }
@@ -207,6 +214,12 @@ const PracticeCommandCenter: React.FC = () => {
       : nextFocus.name
     : null;
 
+  const isSuggestionLoaded =
+    activePracticeItem?.type === 'scale' &&
+    nextFocus !== null &&
+    'scalePermutationId' in nextFocus &&
+    nextFocus.scalePermutationId === activePracticeItem.scalePermutationId;
+
   const focusTitle = activePracticeItem
     ? activePracticeItem.type === 'scale'
       ? `${activePracticeItem.key} ${activePracticeItem.scaleType}`
@@ -249,7 +262,7 @@ const PracticeCommandCenter: React.FC = () => {
   return (
     <PageContainer
       className={cn(
-        'max-w-6xl space-y-5 transition-all duration-500 md:space-y-6',
+        'space-y-5 transition-all duration-500 md:space-y-6',
         isZenMode && 'max-w-4xl',
       )}
     >
@@ -265,7 +278,7 @@ const PracticeCommandCenter: React.FC = () => {
               onClick={() => setElectiveOpen(true)}
               className="font-bold focus-scale"
             >
-              <Target className="mr-1.5 size-3.5 text-primary" />
+              <Target className="size-3.5 text-primary" />
               Electives
             </Button>
             {isPro ? (
@@ -276,7 +289,7 @@ const PracticeCommandCenter: React.FC = () => {
             ) : (
               <Button asChild variant="outline" size="sm" className="font-bold focus-scale">
                 <Link to="/pro">
-                  <Sparkles className="mr-1.5 size-3.5 text-primary" />
+                  <Sparkles className="size-3.5 text-primary" />
                   Go Pro
                 </Link>
               </Button>
@@ -317,7 +330,7 @@ const PracticeCommandCenter: React.FC = () => {
           targetBpm={targetBpm}
           onStart={startPractice}
           suggestionLabel={suggestedLabel}
-          onLoadSuggestion={nextFocus ? () => handleLoadSuggestion(nextFocus) : undefined}
+          onLoadSuggestion={nextFocus && !isSuggestionLoaded ? () => handleLoadSuggestion(nextFocus) : undefined}
           isEngagingSuggestion={isEngagingSuggestion}
           plateau={nextFocus && nextFocus.type !== 'review' ? nextFocus.plateau : undefined}
           plateauMessage={nextFocus && nextFocus.type !== 'review' ? nextFocus.plateauMessage : undefined}
@@ -372,7 +385,6 @@ const PracticeCommandCenter: React.FC = () => {
               family={activeFolder === 'arpeggios' ? 'arpeggio' : 'scale'}
               quickPick={scaleQuickPick}
               suggestionRequest={suggestionRequest}
-              sessionSeconds={sessionSeconds}
               log={log}
             />
           </div>

@@ -115,7 +115,7 @@ const ProPage: React.FC = () => {
             <Button asChild className="mt-2 font-bold">
               <Link to="/">
                 Back to practice
-                <ArrowRight className="ml-2 size-4" />
+                <ArrowRight className="size-4" />
               </Link>
             </Button>
           </CardContent>
@@ -193,7 +193,7 @@ const ProPage: React.FC = () => {
                       onClick={() => track('checkout_click', { billing })}
                     >
                       Continue to checkout
-                      <ArrowRight className="ml-2 size-4" />
+                      <ArrowRight className="size-4" />
                     </a>
                   </Button>
                 ) : (
@@ -219,7 +219,7 @@ const ProPage: React.FC = () => {
                         disabled={waitlistState === 'saving' || waitlistState === 'done'}
                       >
                         {waitlistState === 'done' ? 'On the list' : 'Join waitlist'}
-                        {waitlistState !== 'done' && <ArrowRight className="ml-2 size-4" />}
+                        {waitlistState !== 'done' && <ArrowRight className="size-4" />}
                       </Button>
                     </div>
                     <p className="text-[11px] leading-relaxed text-muted-foreground">

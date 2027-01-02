@@ -24,6 +24,7 @@ import {
 import { RefreshCw, PlayCircle, AlertCircle, LayoutDashboard, Piano, History, Download, MoreHorizontal } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
 import { cn } from '@/lib/utils';
+import { formatScaleId } from '@/lib/mastery';
 import { useSupabaseSession } from '@/hooks/use-supabase-session';
 import { useRepertoire } from '@/context/RepertoireContext';
 import { buildExport, downloadJson, exportFilename } from '@/lib/export-data';
@@ -37,6 +38,9 @@ const TAB_TITLES: Record<ProgressTab, string> = {
   technique: 'Progress — Technique · Scales.os',
   history: 'Progress — History · Scales.os',
 };
+
+const TAB_TRIGGER_CLASS =
+  'shrink-0 gap-2 rounded-none border-b-2 border-transparent px-2 py-2.5 text-sm font-bold text-muted-foreground shadow-none transition-colors data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none sm:px-3';
 
 const ProgressPage: React.FC = () => {
   const { isLoading, refetchData, progressMap, updatePracticeStatus, log, scaleMasteryBPMMap, exerciseMasteryBPMMap } = useScales();
@@ -93,7 +97,7 @@ const ProgressPage: React.FC = () => {
   if (isLoading) {
     return (
       <PageContainer aria-busy="true" aria-live="polite">
-        <PageHeader eyebrow="Progress" title="Your Mastery" description="See your mastery across every technique, and spot what has stalled." />
+        <PageHeader eyebrow="Progress" title="Your mastery." description="See your mastery across every technique, and spot what has stalled." />
         <Skeleton className="h-40 w-full bg-card/50" />
         <Skeleton className="h-[500px] w-full bg-card/50" />
       </PageContainer>
@@ -104,7 +108,7 @@ const ProgressPage: React.FC = () => {
     <PageContainer>
       <PageHeader
         eyebrow="Progress"
-        title="Your Mastery"
+        title="Your mastery."
         description="See your mastery across every technique, and spot what has stalled."
         actions={
           log.length > 0 ? (
@@ -145,28 +149,28 @@ const ProgressPage: React.FC = () => {
         <TabsList aria-label="Progress sections" className="flex h-auto w-full justify-start gap-1 overflow-x-auto rounded-none border-b border-border/60 bg-transparent p-0">
           <TabsTrigger
             value="overview"
-            className="shrink-0 gap-2 rounded-none border-b-2 border-transparent px-2 py-2.5 text-sm font-bold text-muted-foreground shadow-none transition-colors data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary sm:px-3"
+            className={TAB_TRIGGER_CLASS}
           >
             <LayoutDashboard className="h-4 w-4 max-sm:hidden" />
             Overview
           </TabsTrigger>
           <TabsTrigger
             value="technique"
-            className="shrink-0 gap-2 rounded-none border-b-2 border-transparent px-2 py-2.5 text-sm font-bold text-muted-foreground shadow-none transition-colors data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary sm:px-3"
+            className={TAB_TRIGGER_CLASS}
           >
             <Piano className="h-4 w-4 max-sm:hidden" />
             Technique
           </TabsTrigger>
           <TabsTrigger
             value="history"
-            className="shrink-0 gap-2 rounded-none border-b-2 border-transparent px-2 py-2.5 text-sm font-bold text-muted-foreground shadow-none transition-colors data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary sm:px-3"
+            className={TAB_TRIGGER_CLASS}
           >
             <History className="h-4 w-4 max-sm:hidden" />
             History
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="overview" className="flex flex-col gap-8">
+        <TabsContent value="overview" className="mt-0 flex flex-col gap-8 data-[state=inactive]:hidden">
           {log.length === 0 ? (
             <EmptyState
               icon={LayoutDashboard}
@@ -205,7 +209,7 @@ const ProgressPage: React.FC = () => {
           )}
         </TabsContent>
 
-        <TabsContent value="technique" className="flex flex-col gap-8">
+        <TabsContent value="technique" className="mt-0 flex flex-col gap-8 data-[state=inactive]:hidden">
           {stasisItems.length > 0 && (
             <div className="rounded-2xl border border-warning/30 bg-warning/5 p-5">
               <p className="flex items-center gap-2 text-sm font-bold text-warning">
@@ -218,14 +222,14 @@ const ProgressPage: React.FC = () => {
               <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
                 {stasisItems.map(([id]) => (
                   <div key={id} className="flex items-center justify-between gap-2 rounded-xl border border-warning/20 bg-card/70 p-3 shadow-sm">
-                    <span className="min-w-0 truncate text-sm font-medium">{id.split('-').slice(0, 2).join(' ')}</span>
+                    <span className="min-w-0 truncate text-sm font-medium">{formatScaleId(id.split('-').slice(0, 2).join('-'))}</span>
                     <Button
                       variant="ghost"
                       size="sm"
                       onClick={() => updatePracticeStatus(id, 'untouched')}
                       className="shrink-0 text-xs font-bold text-primary hover:bg-primary/10 focus-scale"
                     >
-                      <PlayCircle className="mr-1 size-4" />
+                      <PlayCircle className="size-4" />
                       Reactivate
                     </Button>
                   </div>
@@ -237,7 +241,7 @@ const ProgressPage: React.FC = () => {
           <ScaleGrid />
         </TabsContent>
 
-        <TabsContent value="history" className="flex flex-col gap-8">
+        <TabsContent value="history" className="mt-0 flex flex-col gap-8 data-[state=inactive]:hidden">
           <PracticeLog />
         </TabsContent>
       </Tabs>

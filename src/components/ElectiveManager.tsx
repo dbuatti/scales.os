@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Plus, Trash2, Save, X, Target, Music, Dumbbell, Zap } from 'lucide-react';
+import { Plus, Trash2, Save, X, Target, Pencil, Music, Dumbbell, Zap } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -24,7 +24,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { 
   UserElective, GradeRequirement,
   SCALE_TYPES, ARPEGGIO_TYPES, ARTICULATIONS, DIRECTION_TYPES, 
@@ -192,7 +191,7 @@ const ElectiveManager: React.FC<ElectiveManagerProps> = ({ open, onOpenChange })
             <span className="rounded-lg bg-primary/10 p-1.5 text-primary">
               <Target className="h-4 w-4" />
             </span>
-            User Electives
+            Electives
           </DialogTitle>
           <DialogDescription className="text-xs">
             Create custom practice goals by combining scales, Dohnányi, and Hanon exercises with target BPMs.
@@ -205,7 +204,7 @@ const ElectiveManager: React.FC<ElectiveManagerProps> = ({ open, onOpenChange })
             <div className="space-y-4 p-4 md:flex-1 md:overflow-y-auto">
               <div className="space-y-2">
                 <Label htmlFor="elective-name" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                  Elective Name
+                  Elective name
                 </Label>
                 <Input
                   id="elective-name"
@@ -220,7 +219,7 @@ const ElectiveManager: React.FC<ElectiveManagerProps> = ({ open, onOpenChange })
 
               <div className="space-y-2">
                 <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                  Add Requirement
+                  Add requirement
                 </Label>
                 <Select value={reqType} onValueChange={v => setReqType(v as 'scale' | 'dohnanyi' | 'hanon')}>
                   <SelectTrigger className="h-10 w-full min-w-0 text-sm">
@@ -250,7 +249,7 @@ const ElectiveManager: React.FC<ElectiveManagerProps> = ({ open, onOpenChange })
                       <div className="min-w-0 space-y-1.5">
                         <Label className="text-[11px] text-muted-foreground">Key</Label>
                         <Select value={scaleKey} onValueChange={v => setScaleKey(v as typeof KEYS[number])}>
-                          <SelectTrigger className="h-9 w-full min-w-0 text-xs">
+                          <SelectTrigger className="h-10 w-full min-w-0 text-left text-xs">
                             <SelectValue className="truncate" />
                           </SelectTrigger>
                           <SelectContent>
@@ -261,7 +260,7 @@ const ElectiveManager: React.FC<ElectiveManagerProps> = ({ open, onOpenChange })
                       <div className="min-w-0 space-y-1.5">
                         <Label className="text-[11px] text-muted-foreground">Type</Label>
                         <Select value={scaleType} onValueChange={v => setScaleType(v as typeof SCALE_TYPES[number] | typeof ARPEGGIO_TYPES[number])}>
-                          <SelectTrigger className="h-9 w-full min-w-0 text-xs">
+                          <SelectTrigger className="h-10 w-full min-w-0 text-left text-xs">
                             <SelectValue className="truncate" />
                           </SelectTrigger>
                           <SelectContent>
@@ -274,7 +273,7 @@ const ElectiveManager: React.FC<ElectiveManagerProps> = ({ open, onOpenChange })
                       <div className="col-span-2 min-w-0 space-y-1.5">
                         <Label className="text-[11px] text-muted-foreground">Articulation</Label>
                         <Select value={articulation} onValueChange={v => setArticulation(v as typeof ARTICULATIONS[number])}>
-                          <SelectTrigger className="h-9 w-full min-w-0 text-xs">
+                          <SelectTrigger className="h-10 w-full min-w-0 text-left text-xs">
                             <SelectValue className="truncate" />
                           </SelectTrigger>
                           <SelectContent>
@@ -285,7 +284,7 @@ const ElectiveManager: React.FC<ElectiveManagerProps> = ({ open, onOpenChange })
                       <div className="col-span-2 min-w-0 space-y-1.5">
                         <Label className="text-[11px] text-muted-foreground">Direction</Label>
                         <Select value={direction} onValueChange={v => setDirection(v as typeof DIRECTION_TYPES[number])}>
-                          <SelectTrigger className="h-9 w-full min-w-0 text-xs">
+                          <SelectTrigger className="h-10 w-full min-w-0 text-left text-xs">
                             <SelectValue className="truncate" />
                           </SelectTrigger>
                           <SelectContent>
@@ -296,7 +295,7 @@ const ElectiveManager: React.FC<ElectiveManagerProps> = ({ open, onOpenChange })
                       <div className="col-span-2 min-w-0 space-y-1.5">
                         <Label className="text-[11px] text-muted-foreground">Hands</Label>
                         <Select value={handConfig} onValueChange={v => setHandConfig(v as typeof HAND_CONFIGURATIONS[number])}>
-                          <SelectTrigger className="h-9 w-full min-w-0 text-xs">
+                          <SelectTrigger className="h-10 w-full min-w-0 text-left text-xs">
                             <SelectValue className="truncate" />
                           </SelectTrigger>
                           <SelectContent>
@@ -307,7 +306,7 @@ const ElectiveManager: React.FC<ElectiveManagerProps> = ({ open, onOpenChange })
                       <div className="min-w-0 space-y-1.5">
                         <Label className="text-[11px] text-muted-foreground">Rhythm</Label>
                         <Select value={rhythm} onValueChange={v => setRhythm(v as typeof RHYTHMIC_PERMUTATIONS[number])}>
-                          <SelectTrigger className="h-9 w-full min-w-0 text-xs">
+                          <SelectTrigger className="h-10 w-full min-w-0 text-left text-xs">
                             <SelectValue className="truncate" />
                           </SelectTrigger>
                           <SelectContent>
@@ -318,7 +317,7 @@ const ElectiveManager: React.FC<ElectiveManagerProps> = ({ open, onOpenChange })
                       <div className="min-w-0 space-y-1.5">
                         <Label className="text-[11px] text-muted-foreground">Octaves</Label>
                         <Select value={octaves} onValueChange={v => setOctaves(v as typeof OCTAVE_CONFIGURATIONS[number])}>
-                          <SelectTrigger className="h-9 w-full min-w-0 text-xs">
+                          <SelectTrigger className="h-10 w-full min-w-0 text-left text-xs">
                             <SelectValue className="truncate" />
                           </SelectTrigger>
                           <SelectContent>
@@ -329,7 +328,7 @@ const ElectiveManager: React.FC<ElectiveManagerProps> = ({ open, onOpenChange })
                       <div className="col-span-2 min-w-0 space-y-1.5">
                         <Label className="text-[11px] text-muted-foreground">Accent</Label>
                         <Select value={accent} onValueChange={v => setAccent(v as typeof ACCENT_DISTRIBUTIONS[number])}>
-                          <SelectTrigger className="h-9 w-full min-w-0 text-xs">
+                          <SelectTrigger className="h-10 w-full min-w-0 text-left text-xs">
                             <SelectValue className="truncate" />
                           </SelectTrigger>
                           <SelectContent>
@@ -366,7 +365,7 @@ const ElectiveManager: React.FC<ElectiveManagerProps> = ({ open, onOpenChange })
                       <div className="min-w-0 space-y-1.5">
                         <Label className="text-[11px] text-muted-foreground">Exercise</Label>
                         <Select value={dohnanyiExercise} onValueChange={v => setDohnanyiExercise(v as typeof DOHNANYI_EXERCISES[number])}>
-                          <SelectTrigger className="h-9 w-full min-w-0 text-xs">
+                          <SelectTrigger className="h-10 w-full min-w-0 text-left text-xs">
                             <SelectValue className="truncate" />
                           </SelectTrigger>
                           <SelectContent>
@@ -377,7 +376,7 @@ const ElectiveManager: React.FC<ElectiveManagerProps> = ({ open, onOpenChange })
                       <div className="min-w-0 space-y-1.5">
                         <Label className="text-[11px] text-muted-foreground">Target BPM</Label>
                         <Select value={dohnanyiBpm} onValueChange={v => setDohnanyiBpm(String(parseInt(v, 10)))}>
-                          <SelectTrigger className="h-9 w-full min-w-0 text-xs">
+                          <SelectTrigger className="h-10 w-full min-w-0 text-left text-xs">
                             <SelectValue className="truncate" />
                           </SelectTrigger>
                           <SelectContent>
@@ -403,7 +402,7 @@ const ElectiveManager: React.FC<ElectiveManagerProps> = ({ open, onOpenChange })
                       <div className="min-w-0 space-y-1.5">
                         <Label className="text-[11px] text-muted-foreground">Exercise</Label>
                         <Select value={hanonExercise} onValueChange={v => setHanonExercise(v as typeof HANON_EXERCISES[number])}>
-                          <SelectTrigger className="h-9 w-full min-w-0 text-xs">
+                          <SelectTrigger className="h-10 w-full min-w-0 text-left text-xs">
                             <SelectValue className="truncate" />
                           </SelectTrigger>
                           <SelectContent>
@@ -414,7 +413,7 @@ const ElectiveManager: React.FC<ElectiveManagerProps> = ({ open, onOpenChange })
                       <div className="min-w-0 space-y-1.5">
                         <Label className="text-[11px] text-muted-foreground">Target BPM</Label>
                         <Select value={hanonBpm} onValueChange={v => setHanonBpm(String(parseInt(v, 10)))}>
-                          <SelectTrigger className="h-9 w-full min-w-0 text-xs">
+                          <SelectTrigger className="h-10 w-full min-w-0 text-left text-xs">
                             <SelectValue className="truncate" />
                           </SelectTrigger>
                           <SelectContent>
@@ -429,11 +428,11 @@ const ElectiveManager: React.FC<ElectiveManagerProps> = ({ open, onOpenChange })
 
               <Button 
                 onClick={handleAddRequirement} 
-                className="w-full gap-2"
-                disabled={!name.trim()}
+                variant="secondary"
+                className="w-full"
               >
                 <Plus className="h-3.5 w-3.5" />
-                Add Requirement
+                Add requirement
               </Button>
 
               <div className="border-t border-border/60 my-2" />
@@ -443,7 +442,7 @@ const ElectiveManager: React.FC<ElectiveManagerProps> = ({ open, onOpenChange })
                   <Target className="h-3 w-3" />
                   Requirements ({requirements.length})
                 </Label>
-                <ScrollArea className="h-56">
+                <div className="max-h-56 overflow-y-auto">
                   {requirements.length === 0 ? (
                     <p className="py-6 text-center text-sm text-muted-foreground">No requirements added yet</p>
                   ) : (
@@ -479,17 +478,17 @@ const ElectiveManager: React.FC<ElectiveManagerProps> = ({ open, onOpenChange })
                       })}
                     </div>
                   )}
-                </ScrollArea>
+                </div>
               </div>
             </div>
 
             <div className="border-t border-border/60 p-3 flex gap-2">
               <Button variant="outline" onClick={handleCancel} className="flex-1">
-                <X className="h-3.5 w-3.5 mr-1.5" />
+                <X className="h-3.5 w-3.5" />
                 Cancel
               </Button>
               <Button onClick={handleSaveElective} className="flex-1" disabled={!name.trim() || requirements.length === 0}>
-                <Save className="h-3.5 w-3.5 mr-1.5" />
+                <Save className="h-3.5 w-3.5" />
                 {editingElective ? 'Update' : 'Save'}
               </Button>
             </div>
@@ -503,7 +502,7 @@ const ElectiveManager: React.FC<ElectiveManagerProps> = ({ open, onOpenChange })
                   <div className="space-y-2">
                     <Target className="h-12 w-12 mx-auto opacity-30" />
                     <p className="text-sm font-medium">No electives yet</p>
-                    <p className="text-xs">Create custom practice goals using the form on the left</p>
+                    <p className="text-xs">Create custom practice goals using the form</p>
                   </div>
                 </div>
               ) : (
@@ -516,7 +515,7 @@ const ElectiveManager: React.FC<ElectiveManagerProps> = ({ open, onOpenChange })
                             <div className="flex items-center gap-2">
                               <h4 className="truncate text-sm font-bold" title={elective.name}>{elective.name}</h4>
                               <Badge variant="secondary" className="shrink-0 text-[10px]">
-                                {elective.requirements.length} requirements
+                                {elective.requirements.length} {elective.requirements.length === 1 ? 'requirement' : 'requirements'}
                               </Badge>
                             </div>
                             <ul className="mt-2 space-y-1">
@@ -539,7 +538,7 @@ const ElectiveManager: React.FC<ElectiveManagerProps> = ({ open, onOpenChange })
                               className="h-8 w-8 text-muted-foreground hover:text-primary hover:bg-primary/10"
                               aria-label={`Edit ${elective.name}`}
                             >
-                              <Target className="h-4 w-4" />
+                              <Pencil className="h-4 w-4" />
                             </Button>
                             <Button
                               variant="ghost"

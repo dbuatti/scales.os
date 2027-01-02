@@ -1,124 +1,82 @@
 import { useMemo } from 'react';
+import { Activity, Calendar, Clock, Flame } from 'lucide-react';
 import { useScales } from '@/context/ScalesContext';
 import { Card, CardContent } from '@/components/ui/card';
-import { 
-  getGradeRequirements
-} from '@/lib/scales';
-import { Clock, Activity, Flame, Calendar } from 'lucide-react';
-import { isSameDay, subDays, startOfDay } from 'date-fns';
+import { getGradeRequirements } from '@/lib/scales';
+import { isRequirementMet } from '@/lib/mastery';
+import { cn } from '@/lib/utils';
+
+const formatMinutes = (total: number) => {
+  if (total < 60) return `${total}m`;
+  const minutes = total % 60;
+  return `${Math.floor(total / 60)}h${minutes > 0 ? ` ${minutes}m` : ''}`;
+};
 
 const PracticeStats = () => {
-  const { log, scaleMasteryBPMMap, exerciseMasteryBPMMap } = useScales();
+  const { log, streak, scaleMasteryBPMMap, exerciseMasteryBPMMap } = useScales();
 
-  const stats = useMemo(() => {
-    const allGrade10Requirements = getGradeRequirements(10);
-    const totalGrade10Required = allGrade10Requirements.length;
-    let masteredCount = 0;
-    let practicedCount = 0; 
-    
-    allGrade10Requirements.forEach(req => {
-        const highestBPM = req.type === 'scale' 
-            ? (scaleMasteryBPMMap[req.scalePermutationId] || 0)
-            : (exerciseMasteryBPMMap[req.practiceId] || 0);
-            
-        const isMastered = highestBPM >= req.requiredBPM;
-        if (isMastered) masteredCount++;
-        else if (highestBPM > 0) practicedCount++;
-    });
-    
-    const totalDurationMinutes = log.reduce((sum, entry) => sum + entry.durationMinutes, 0);
-    const completionPercentage = totalGrade10Required > 0 ? Math.round((masteredCount / totalGrade10Required) * 100) : 0;
+  const masteryPercentage = useMemo(() => {
+    const requirements = getGradeRequirements(10);
+    const met = requirements.filter((req) =>
+      isRequirementMet(req, scaleMasteryBPMMap, exerciseMasteryBPMMap),
+    ).length;
+    // One decimal below 10%: the full curriculum is large, and early wins should show.
+    const percentage = (met / requirements.length) * 100;
+    return percentage < 10 ? Math.floor(percentage * 10) / 10 : Math.floor(percentage);
+  }, [scaleMasteryBPMMap, exerciseMasteryBPMMap]);
 
-    // Calculate Streak
-    let streak = 0;
-    if (log.length > 0) {
-      const sortedLogs = [...log].sort((a, b) => b.timestamp - a.timestamp);
-      let checkDate = startOfDay(new Date());
-      
-      // Check if practiced today or yesterday to keep streak alive
-      const practicedToday = sortedLogs.some(l => isSameDay(new Date(l.timestamp), checkDate));
-      const practicedYesterday = sortedLogs.some(l => isSameDay(new Date(l.timestamp), subDays(checkDate, 1)));
-      
-      if (practicedToday || practicedYesterday) {
-        if (!practicedToday) checkDate = subDays(checkDate, 1);
-        
-        while (sortedLogs.some(l => isSameDay(new Date(l.timestamp), checkDate))) {
-          streak++;
-          checkDate = subDays(checkDate, 1);
-        }
-      }
-    }
+  const totalMinutes = log.reduce((sum, entry) => sum + entry.durationMinutes, 0);
+  const timedSessions = log.filter((entry) => entry.durationMinutes > 0).length;
+  const days = streak.current_streak;
 
-    return {
-      totalCombinations: totalGrade10Required,
-      masteredCount,
-      practicedCount,
-      completionPercentage,
-      totalDurationMinutes,
-      streak,
-      totalSessions: log.filter(l => l.durationMinutes > 0).length
-    };
-  }, [log, scaleMasteryBPMMap, exerciseMasteryBPMMap]);
+  const stats = [
+    {
+      icon: Activity,
+      value: masteryPercentage > 0 ? `${masteryPercentage}%` : '—',
+      label: masteryPercentage > 0 ? 'Overall mastery' : 'Getting started',
+      tone: 'bg-primary/10 text-primary ring-primary/10',
+    },
+    {
+      icon: Flame,
+      value: days > 0 ? `${days} ${days === 1 ? 'day' : 'days'}` : '—',
+      label: days > 0 ? 'Practice streak' : 'Start your streak',
+      tone: 'bg-highlight/10 text-highlight ring-highlight/15',
+    },
+    {
+      icon: Clock,
+      value: formatMinutes(totalMinutes),
+      label: 'Total time',
+      tone: 'bg-primary/[0.07] text-primary/80 ring-primary/10',
+    },
+    {
+      icon: Calendar,
+      value: timedSessions,
+      label: 'Timed sessions',
+      tone: 'bg-foreground/[0.06] text-foreground/70 ring-foreground/10',
+    },
+  ];
 
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card style={{ animationDelay: '0ms' }} className="surface-interactive animate-in fade-in slide-in-from-bottom-2 fill-mode-both duration-300">
-          <CardContent className="flex items-center gap-4 p-5">
-            <div className="rounded-xl bg-primary/10 p-3 text-primary ring-1 ring-inset ring-primary/10">
-              <Activity className="h-6 w-6" />
+    <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      {stats.map(({ icon: Icon, value, label, tone }, index) => (
+        <Card
+          key={index}
+          style={{ animationDelay: `${index * 60}ms` }}
+          className="surface animate-in fade-in slide-in-from-bottom-2 fill-mode-both duration-300"
+        >
+          <CardContent className="flex flex-col items-start gap-3 p-4 sm:flex-row sm:items-center sm:gap-4 sm:p-5">
+            <div className={cn('rounded-xl p-2.5 ring-1 ring-inset sm:p-3', tone)}>
+              <Icon className="size-5 sm:size-6" aria-hidden="true" />
             </div>
             <div className="min-w-0">
-              <p className="text-2xl font-black tracking-tight tabular-nums">
-                {stats.completionPercentage === 0 ? '—' : stats.completionPercentage}
-              </p>
+              <p className="tnum text-2xl font-black tracking-tight">{value}</p>
               <p className="text-[10px] font-bold uppercase leading-tight tracking-widest text-muted-foreground">
-                {stats.completionPercentage === 0 ? 'Getting started' : 'Overall Mastery'}
+                {label}
               </p>
             </div>
           </CardContent>
         </Card>
-
-        <Card style={{ animationDelay: '60ms' }} className="surface-interactive animate-in fade-in slide-in-from-bottom-2 fill-mode-both duration-300">
-          <CardContent className="flex items-center gap-4 p-5">
-            <div className="rounded-xl bg-accent/10 p-3 text-accent ring-1 ring-inset ring-accent/15">
-              <Flame className="h-6 w-6" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-2xl font-black tracking-tight tabular-nums">
-                {stats.streak === 0 ? '—' : `${stats.streak} Days`}
-              </p>
-              <p className="text-[10px] font-bold uppercase leading-tight tracking-widest text-muted-foreground">
-                {stats.streak === 0 ? 'Start your streak' : 'Practice Streak'}
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card style={{ animationDelay: '120ms' }} className="surface-interactive animate-in fade-in slide-in-from-bottom-2 fill-mode-both duration-300">
-          <CardContent className="flex items-center gap-4 p-5">
-            <div className="rounded-xl bg-primary/[0.07] p-3 text-primary/80 ring-1 ring-inset ring-primary/10">
-              <Clock className="h-6 w-6" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-2xl font-black tracking-tight tabular-nums">{stats.totalDurationMinutes}m</p>
-              <p className="text-[10px] font-bold uppercase leading-tight tracking-widest text-muted-foreground">Total Time</p>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card style={{ animationDelay: '180ms' }} className="surface-interactive animate-in fade-in slide-in-from-bottom-2 fill-mode-both duration-300">
-          <CardContent className="flex items-center gap-4 p-5">
-            <div className="rounded-xl bg-foreground/[0.06] p-3 text-foreground/70 ring-1 ring-inset ring-foreground/10">
-              <Calendar className="h-6 w-6" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-2xl font-black tracking-tight tabular-nums">{stats.totalSessions}</p>
-              <p className="text-[10px] font-bold uppercase leading-tight tracking-widest text-muted-foreground">Total Sessions</p>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+      ))}
     </div>
   );
 };

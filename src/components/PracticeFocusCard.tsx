@@ -63,7 +63,7 @@ const PracticeFocusCard: React.FC<PracticeFocusCardProps> = ({
             {isReview ? "Review due" : "Today's focus"}
           </p>
           {isReview && (
-            <span className="flex items-center gap-1 rounded-full border border-accent/25 bg-accent/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-accent">
+            <span className="flex items-center gap-1 rounded-full border border-highlight/25 bg-highlight/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-highlight">
               <RotateCcw className="size-3" />
               {daysOverdue && daysOverdue > 0 ? `${daysOverdue}d overdue` : "Scheduled"}
             </span>
@@ -142,7 +142,7 @@ const PracticeFocusCard: React.FC<PracticeFocusCardProps> = ({
         </div>
         <Button size="lg" onClick={onStart} className="h-12 px-6 text-sm font-bold focus-scale">
           Start practising
-          <ArrowRight className="ml-1.5 size-4" />
+          <ArrowRight className="size-4" />
         </Button>
       </div>
     </div>

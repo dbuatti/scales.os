@@ -5,7 +5,8 @@ import {
   Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, ResponsiveContainer
 } from 'recharts';
 import { useScales } from '@/context/ScalesContext';
-import { ARPEGGIO_TYPES, getGradeRequirements } from '@/lib/scales';
+import { getGradeRequirements } from '@/lib/scales';
+import { getRequirementCategory, isRequirementMet, type TechniqueCategory } from '@/lib/mastery';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Target } from 'lucide-react';
 
@@ -14,34 +15,21 @@ const TechniqueRadar = () => {
 
   const data = useMemo(() => {
     const requirements = getGradeRequirements(10);
-    const stats = {
-      Scales: { total: 0, mastered: 0 },
-      Arpeggios: { total: 0, mastered: 0 },
-      Dohnányi: { total: 0, mastered: 0 },
-      Hanon: { total: 0, mastered: 0 }
+    const stats: Record<TechniqueCategory, { label: string; total: number; mastered: number }> = {
+      scale: { label: 'Scales', total: 0, mastered: 0 },
+      arpeggio: { label: 'Arpeggios', total: 0, mastered: 0 },
+      dohnanyi: { label: 'Dohnányi', total: 0, mastered: 0 },
+      hanon: { label: 'Hanon', total: 0, mastered: 0 },
     };
 
     requirements.forEach(req => {
-      const bpm = req.type === 'scale' 
-        ? (scaleMasteryBPMMap[req.scalePermutationId] || 0)
-        : (exerciseMasteryBPMMap[req.exerciseId] || 0);
-      
-      const isMastered = bpm >= req.requiredBPM;
-      
-      let category: keyof typeof stats;
-      if (req.type === 'dohnanyi') category = 'Dohnányi';
-      else if (req.type === 'hanon') category = 'Hanon';
-      else {
-        const isArp = ARPEGGIO_TYPES.some(t => req.description.includes(t.replace(' Arpeggio', '')));
-        category = isArp ? 'Arpeggios' : 'Scales';
-      }
-
-      stats[category].total++;
-      if (isMastered) stats[category].mastered++;
+      const bucket = stats[getRequirementCategory(req)];
+      bucket.total++;
+      if (isRequirementMet(req, scaleMasteryBPMMap, exerciseMasteryBPMMap)) bucket.mastered++;
     });
 
-    return Object.entries(stats).map(([subject, val]) => ({
-      subject,
+    return Object.values(stats).map(val => ({
+      subject: val.label,
       A: val.total > 0 ? Math.round((val.mastered / val.total) * 100) : 0,
       fullMark: 100,
     }));
@@ -63,7 +51,7 @@ const TechniqueRadar = () => {
       <CardContent className="pb-4">
         <div className="h-[280px] w-full">
           <ResponsiveContainer width="100%" height="100%">
-            <RadarChart cx="50%" cy="50%" outerRadius="80%" data={data}>
+            <RadarChart cx="50%" cy="50%" outerRadius="60%" data={data}>
               <defs>
                 <radialGradient id="radarGradient" cx="50%" cy="50%" r="50%">
                   <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.5} />

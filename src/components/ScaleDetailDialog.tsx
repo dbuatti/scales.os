@@ -1,5 +1,5 @@
 import React from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { 
   ScaleItem, ARTICULATIONS, TEMPO_LEVELS, Articulation, TempoLevel,
@@ -9,7 +9,7 @@ import {
 } from '@/lib/scales';
 import { useScales, ScaleStatus } from '@/context/ScalesContext';
 import { cn, getHandColorClasses } from '@/lib/utils';
-import { Check, Clock, X, Music, Gauge, Repeat, Hand, Target, Palette } from 'lucide-react';
+import { Check, Clock, Minus, Music, Gauge, Repeat, Hand, Target, Palette } from 'lucide-react';
 import { showSuccess } from '@/utils/toast';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Label } from '@/components/ui/label';
@@ -35,7 +35,7 @@ const getStatusIcon = (status: ScaleStatus) => {
       return <Clock className="h-4 w-4" />;
     case 'untouched':
     default:
-      return <X className="h-4 w-4" />;
+      return <Minus className="h-4 w-4" />;
   }
 };
 
@@ -182,17 +182,20 @@ const ScaleDetailDialog = React.forwardRef<HTMLButtonElement, ScaleDetailDialogP
       <DialogTrigger asChild ref={ref}>
         {children}
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto rounded-2xl border border-border/50 bg-card/80 shadow-2xl backdrop-blur-2xl sm:max-w-[1000px]">
+      <DialogContent className="max-h-[90vh] overflow-y-auto rounded-2xl border border-border/50 bg-card shadow-lg sm:max-w-[1000px]">
         <DialogHeader className="border-b border-border/60 pb-4">
           <DialogTitle className="text-xl font-black tracking-tight">
-            {scaleItem.key} {scaleItem.type} - Detailed Mastery
+            {scaleItem.key} {scaleItem.type}
           </DialogTitle>
+          <DialogDescription>
+            Choose a permutation, then mark the tempos you have mastered.
+          </DialogDescription>
         </DialogHeader>
         
         {/* Permutation Selection Sections */}
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             <PermutationSection
-                title="OCTAVE RANGE"
+                title="Octave range"
                 description="Increase range to test consistency and endurance."
                 options={OCTAVE_CONFIGURATIONS}
                 selectedValue={selectedOctaves}
@@ -200,7 +203,7 @@ const ScaleDetailDialog = React.forwardRef<HTMLButtonElement, ScaleDetailDialogP
                 icon={<Music className="h-4 w-4 text-primary" />}
             />
             <PermutationSection
-                title="DIRECTION & STARTING POINT"
+                title="Direction & starting point"
                 description="Removes 'muscle-memory autopilot' and tests mental mapping."
                 options={DIRECTION_TYPES}
                 selectedValue={selectedDirection}
@@ -208,7 +211,7 @@ const ScaleDetailDialog = React.forwardRef<HTMLButtonElement, ScaleDetailDialogP
                 icon={<Repeat className="h-4 w-4 text-primary" />}
             />
             <PermutationSection
-                title="HAND CONFIGURATION"
+                title="Hands"
                 description="Professional expectation: tests coordination and integration."
                 options={HAND_CONFIGURATIONS}
                 selectedValue={selectedHandConfig}
@@ -217,7 +220,7 @@ const ScaleDetailDialog = React.forwardRef<HTMLButtonElement, ScaleDetailDialogP
                 getItemClasses={getHandColorClasses}
             />
             <PermutationSection
-                title="RHYTHMIC PERMUTATIONS"
+                title="Rhythm"
                 description="High value, low time: reveals weak fingers and hidden tension."
                 options={RHYTHMIC_PERMUTATIONS}
                 selectedValue={selectedRhythm}
@@ -225,7 +228,7 @@ const ScaleDetailDialog = React.forwardRef<HTMLButtonElement, ScaleDetailDialogP
                 icon={<Gauge className="h-4 w-4 text-primary" />}
             />
             <PermutationSection
-                title="ACCENT & WEIGHT DISTRIBUTION"
+                title="Accent"
                 description="Quietly professional: ensures neutral evenness and control."
                 options={ACCENT_DISTRIBUTIONS}
                 selectedValue={selectedAccent}
@@ -233,7 +236,7 @@ const ScaleDetailDialog = React.forwardRef<HTMLButtonElement, ScaleDetailDialogP
                 icon={<Target className="h-4 w-4 text-primary" />}
             />
             <PermutationSection
-                title="ARTICULATION"
+                title="Articulation"
                 description="Focus on different touch and sound qualities."
                 options={ARTICULATIONS}
                 selectedValue={selectedArticulation}

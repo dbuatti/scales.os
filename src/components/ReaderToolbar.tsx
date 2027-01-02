@@ -326,7 +326,7 @@ const ReaderToolbar: React.FC<ReaderToolbarProps> = ({
             aria-label={`Bookmark page ${pageNumber}`}
             onClick={onOpenBookmark}
           >
-            <Bookmark className="w-3.5 h-3.5 sm:mr-1.5" />
+            <Bookmark className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Bookmark page {pageNumber}</span>
           </Button>
         </PopoverTrigger>
@@ -379,7 +379,7 @@ const ReaderToolbar: React.FC<ReaderToolbarProps> = ({
             </p>
           )}
           <Button size="sm" onClick={onConfirmBookmark} className="w-full font-bold focus-scale">
-            <Plus className="w-3.5 h-3.5 mr-1.5" />
+            <Plus className="w-3.5 h-3.5" />
             Add bookmark on page {pageNumber}
           </Button>
         </PopoverContent>

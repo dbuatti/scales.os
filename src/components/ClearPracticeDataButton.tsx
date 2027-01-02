@@ -17,15 +17,13 @@ import { showError, showSuccess } from '@/utils/toast';
 
 /** Shared by the desktop and mobile settings surfaces. */
 const ClearPracticeDataButton: React.FC = () => {
-  const { clearAllLogs, clearExerciseMastery, clearScaleMastery } = useScales();
+  const { clearPracticeData } = useScales();
   const [busy, setBusy] = useState(false);
 
   const handleClearAllData = async () => {
     setBusy(true);
     try {
-      await clearAllLogs();
-      await clearExerciseMastery();
-      await clearScaleMastery();
+      if (!(await clearPracticeData())) throw new Error('Some practice data was not cleared');
       showSuccess('All practice data cleared.');
     } catch {
       showError('Could not clear all practice data. Please try again.');
@@ -38,7 +36,7 @@ const ClearPracticeDataButton: React.FC = () => {
     <AlertDialog>
       <AlertDialogTrigger asChild>
         <Button variant="destructive" size="sm" disabled={busy} className="h-10 w-full font-bold">
-          <Trash2 className="mr-2 size-4" />
+          <Trash2 className="size-4" />
           Clear all practice data
         </Button>
       </AlertDialogTrigger>

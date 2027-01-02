@@ -15,11 +15,13 @@ import TempoControl from './TempoControl';
 
 interface MetronomeProps {
   showSettings?: boolean;
-  layout?: 'horizontal' | 'vertical';
   compact?: boolean;
 }
 
-const Metronome: React.FC<MetronomeProps> = ({ showSettings = true, layout = 'horizontal', compact = false }) => {
+/** Auto-increment fields must stay whole and positive or the ramp stalls. */
+const clampStep = (value: string, max: number) => Math.min(max, Math.max(1, Math.round(Number(value)) || 1));
+
+const Metronome: React.FC<MetronomeProps> = ({ showSettings = true, compact = false }) => {
   const {
     isRunning,
     isMuted,
@@ -51,14 +53,14 @@ const Metronome: React.FC<MetronomeProps> = ({ showSettings = true, layout = 'ho
       onClick={toggleRun}
       size="lg"
       className={cn(
-        'h-10 shrink-0 rounded-lg font-bold tracking-wide focus-scale',
+        'h-10 shrink-0 rounded-lg font-bold focus-scale',
         isRunning
           ? 'bg-destructive text-destructive-foreground hover:bg-destructive/90'
           : 'bg-primary text-primary-foreground shadow-primary/25 hover:bg-primary/90',
         className,
       )}
     >
-      {isRunning ? 'STOP' : 'START'}
+      {isRunning ? 'Stop' : 'Start'}
     </Button>
   );
 
@@ -72,7 +74,7 @@ const Metronome: React.FC<MetronomeProps> = ({ showSettings = true, layout = 'ho
         className,
       )}
     >
-      <Fingerprint className="mr-1.5 h-3.5 w-3.5" /> TAP
+      <Fingerprint className="h-3.5 w-3.5" /> <span className="max-sm:sr-only">Tap</span>
     </Button>
   );
 
@@ -235,8 +237,9 @@ const Metronome: React.FC<MetronomeProps> = ({ showSettings = true, layout = 'ho
                 <Label className="text-xs text-muted-foreground">Increase by (BPM)</Label>
                 <Input
                   type="number"
+                  min={1}
                   value={incrementAmount}
-                  onChange={(e) => setIncrementAmount(Number(e.target.value))}
+                  onChange={(e) => setIncrementAmount(clampStep(e.target.value, 20))}
                   className="h-10 w-16 text-xs"
                   aria-label="Increase by (BPM)"
                 />
@@ -245,8 +248,9 @@ const Metronome: React.FC<MetronomeProps> = ({ showSettings = true, layout = 'ho
                 <Label className="text-xs text-muted-foreground">Every (Measures)</Label>
                 <Input
                   type="number"
+                  min={1}
                   value={incrementEvery}
-                  onChange={(e) => setIncrementEvery(Number(e.target.value))}
+                  onChange={(e) => setIncrementEvery(clampStep(e.target.value, 64))}
                   className="h-10 w-16 text-xs"
                   aria-label="Every (measures)"
                 />
@@ -263,7 +267,7 @@ const Metronome: React.FC<MetronomeProps> = ({ showSettings = true, layout = 'ho
   if (compact) {
     return (
       <div className="flex min-w-0 items-center gap-1.5">
-        <span className="hidden items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-muted-foreground xl:flex">
+        <span className="hidden items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-muted-foreground 2xl:flex">
           <Music className="size-3.5" />
           Metronome
         </span>
@@ -284,48 +288,25 @@ const Metronome: React.FC<MetronomeProps> = ({ showSettings = true, layout = 'ho
     );
   }
 
-  if (layout === 'vertical') {
-    return (
-      <div className="space-y-3 p-1">
-        <div className="flex flex-wrap items-center gap-2">
-          {runButton('flex-1')}
-          {tapButton()}
-          {muteButton()}
-          {settingsControl()}
-        </div>
-        <TempoControl
-          compact
-          value={currentBPM}
-          onChange={setCurrentBPM}
-          onStep={handleBpmChange}
-        />
-        <div className="flex items-center justify-between gap-2">
-          {divisionToggle}
-          {beatIndicator()}
-        </div>
-      </div>
-    );
-  }
-
+  // Stacked layout for the Reader's floating panel.
   return (
-    <div className="flex flex-wrap items-center gap-1 rounded-xl border border-border/60 bg-card/60 p-1  ">
-      <div className="hidden lg:block">{beatIndicator()}</div>
-
-      {runButton('w-16 sm:w-20')}
-
+    <div className="space-y-3 p-1">
+      <div className="flex flex-wrap items-center gap-2">
+        {runButton('flex-1')}
+        {tapButton()}
+        {muteButton()}
+        {settingsControl()}
+      </div>
       <TempoControl
         compact
         value={currentBPM}
         onChange={setCurrentBPM}
         onStep={handleBpmChange}
       />
-
-      <div className="flex items-center gap-0.5">
-        <div>{tapButton()}</div>
-        {settingsControl()}
+      <div className="flex items-center justify-between gap-2">
+        {divisionToggle}
+        {beatIndicator()}
       </div>
-
-      <div>{muteButton()}</div>
     </div>
   );
 };

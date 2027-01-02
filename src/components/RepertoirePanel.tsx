@@ -153,6 +153,12 @@ const RepertoirePanel: React.FC = () => {
   }, [fullscreen]);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  /** Library entry the next chosen file belongs to; null uploads a new book. */
+  const uploadTargetRef = useRef<SavedDocument | null>(null);
+  const openFilePicker = (target: SavedDocument | null = null) => {
+    uploadTargetRef.current = target;
+    fileInputRef.current?.click();
+  };
   const viewerRef = useRef<PdfViewerHandle>(null);
   const objectUrlRef = useRef<string | null>(null);
   const mappingSaveTimer = useRef<number | null>(null);
@@ -282,12 +288,13 @@ const RepertoirePanel: React.FC = () => {
 
   const handleUpload = useCallback(
     async (file: File) => {
+      const target = uploadTargetRef.current;
+      uploadTargetRef.current = null;
       setIsUploading(true);
       try {
         let doc: SavedDocument;
-        if (uploadPendingDoc) {
-          doc = await replaceDocumentContent(uploadPendingDoc, file);
-          setUploadPendingDoc(null);
+        if (target) {
+          doc = await replaceDocumentContent(target, file);
         } else {
           doc = await uploadDocument(file, 'technical');
         }
@@ -306,7 +313,7 @@ const RepertoirePanel: React.FC = () => {
         setIsUploading(false);
       }
     },
-    [uploadDocument, replaceDocumentContent, loadDocument, loadLocalFile, uploadPendingDoc],
+    [uploadDocument, replaceDocumentContent, loadDocument, loadLocalFile],
   );
 
   const handleClipboardImport = useCallback(
@@ -807,7 +814,7 @@ const RepertoirePanel: React.FC = () => {
               onClick={() => setClipboardImportOpen(true)}
               title="Import from clipboard or Dropbox (parses BPMs from filenames)"
             >
-              <ClipboardList className="mr-1.5 h-4 w-4" />
+              <ClipboardList className="h-4 w-4" />
               Import
             </Button>
             {mappings.length > 0 && (
@@ -818,21 +825,21 @@ const RepertoirePanel: React.FC = () => {
                 onClick={() => setShowIndex(true)}
                 title="Show exercise index"
               >
-                <ListMusic className="mr-1.5 h-4 w-4" />
+                <ListMusic className="h-4 w-4" />
                 Index
               </Button>
             )}
             <Button
               size="sm"
               className="h-9 font-bold focus-scale"
-              onClick={() => fileInputRef.current?.click()}
+              onClick={() => openFilePicker()}
               disabled={isUploading}
               title="Upload a PDF method book"
             >
               {isUploading ? (
-                <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+                <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
-                <Upload className="mr-1.5 h-4 w-4" />
+                <Upload className="h-4 w-4" />
               )}
               Upload PDF
             </Button>
@@ -887,15 +894,15 @@ const RepertoirePanel: React.FC = () => {
             </div>
             <div className="mt-2 flex w-full flex-col items-stretch justify-center gap-3 sm:w-auto sm:flex-row sm:items-center">
               <Button
-                onClick={() => fileInputRef.current?.click()}
+                onClick={() => openFilePicker()}
                 disabled={isUploading}
                 className="font-bold focus-scale"
                 size="lg"
               >
                 {isUploading ? (
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
-                  <Upload className="h-4 w-4 mr-2" />
+                  <Upload className="h-4 w-4" />
                 )}
                 Upload PDF
               </Button>
@@ -905,7 +912,7 @@ const RepertoirePanel: React.FC = () => {
                 className="font-bold focus-scale"
                 size="lg"
               >
-                <ClipboardList className="h-4 w-4 mr-2" />
+                <ClipboardList className="h-4 w-4" />
                 Import from clipboard
               </Button>
             </div>
@@ -979,7 +986,9 @@ const RepertoirePanel: React.FC = () => {
                       {formatDocumentTitle(doc.title)}
                     </p>
                     <p className="text-xs tabular-nums text-muted-foreground">
-                      {doc.page_count}p · p.{doc.last_viewed_page}
+                      {doc.page_count
+                        ? `Page ${doc.last_viewed_page} of ${doc.page_count}`
+                        : 'No PDF yet — select to add one'}
                     </p>
                   </div>
                 </div>
@@ -1041,7 +1050,7 @@ const RepertoirePanel: React.FC = () => {
                   onClick={() => setFullscreen(false)}
                   className="shrink-0 font-bold focus-scale"
                 >
-                  <Library className="mr-1.5 h-3.5 w-3.5" />
+                  <Library className="h-3.5 w-3.5" />
                   Library
                 </Button>
               </div>
@@ -1186,7 +1195,7 @@ const RepertoirePanel: React.FC = () => {
                     onClick={addBookmark}
                     className="font-bold focus-scale"
                   >
-                    <Plus className="w-4 h-4 mr-1.5" />
+                    <Plus className="w-4 h-4" />
                     Bookmark page {currentPage}
                   </Button>
                 </div>
@@ -1324,7 +1333,7 @@ const RepertoirePanel: React.FC = () => {
             </Button>
             <Button asChild className="font-bold">
               <Link to="/pro">
-                <Sparkles className="mr-2 h-4 w-4" />
+                <Sparkles className="h-4 w-4" />
                 See Pro
               </Link>
             </Button>
@@ -1346,34 +1355,24 @@ const RepertoirePanel: React.FC = () => {
                 viewing pages and mapping exercises.
               </DialogDescription>
             </DialogHeader>
-            <div className="mt-6 flex flex-col items-center gap-4">
+            <DialogFooter className="gap-2 sm:gap-2">
+              <Button variant="outline" onClick={() => setUploadPendingDoc(null)}>
+                Not now
+              </Button>
               <Button
                 onClick={() => {
+                  openFilePicker(uploadPendingDoc);
                   setUploadPendingDoc(null);
-                  fileInputRef.current?.click();
                 }}
-                size="lg"
                 className="font-bold focus-scale"
                 disabled={isUploading}
               >
                 {isUploading ? (
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
-                  <Upload className="h-4 w-4 mr-2" />
+                  <Upload className="h-4 w-4" />
                 )}
                 Upload PDF
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => setUploadPendingDoc(null)}
-                className="font-bold focus-scale"
-              >
-                Skip
-              </Button>
-            </div>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setUploadPendingDoc(null)} className="w-full font-bold">
-                Close
               </Button>
             </DialogFooter>
           </DialogContent>

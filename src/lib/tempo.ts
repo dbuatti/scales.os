@@ -74,3 +74,7 @@ export const canAutoNudge = (
 ): boolean => {
   return getConsistencyCount(log, scalePermutationId, currentBPM) >= CONSISTENCY_REQUIRED;
 };
+
+/** Whole minutes of a session not yet written to the log (30 seconds rounds up). */
+export const unclaimedMinutes = (sessionSeconds: number, claimedSeconds: number): number =>
+  Math.max(0, Math.round((sessionSeconds - claimedSeconds) / 60));

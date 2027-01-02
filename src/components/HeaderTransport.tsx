@@ -31,7 +31,6 @@ const HeaderTransport: React.FC<HeaderTransportProps> = ({ showTimer = true }) =
     <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2">
       <div className="flex min-w-0 flex-[1_1_170px] items-center">
         <SessionTimer
-          compact
           seconds={sessionSeconds}
           isRunning={isTimerRunning}
           onStart={startTimer}

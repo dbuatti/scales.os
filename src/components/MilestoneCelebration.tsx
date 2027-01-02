@@ -7,6 +7,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Flame, Trophy, Star, Piano } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { getGradeRequirements } from '@/lib/scales';
+import { isRequirementMet } from '@/lib/mastery';
 import ShareProgress from './ShareProgress';
 
 const CELEBRATED_KEY = 'scales.milestones.celebrated';
@@ -39,14 +40,14 @@ const getMilestone = (id: string): Milestone | null => {
       title: 'One day streak',
       description: 'You showed up today. Keep the chain going.',
       icon: <Flame className="h-6 w-6" />,
-      tone: 'bg-accent/10 text-accent ring-1 ring-inset ring-accent/15',
+      tone: 'bg-highlight/10 text-highlight ring-1 ring-inset ring-highlight/15',
     },
     streak_3: {
       id: 'streak_3',
       title: 'Three day streak',
       description: 'Building momentum. Three days down, many more to come.',
       icon: <Flame className="h-6 w-6" />,
-      tone: 'bg-accent/10 text-accent ring-1 ring-inset ring-accent/15',
+      tone: 'bg-highlight/10 text-highlight ring-1 ring-inset ring-highlight/15',
     },
     streak_7: {
       id: 'streak_7',
@@ -181,12 +182,9 @@ const MilestoneCelebration: React.FC = () => {
     });
 
     const grade1 = getGradeRequirements(1);
-    const hasMastery = grade1.some(req => {
-      const bpm = req.type === 'scale'
-        ? (scaleMasteryBPMMap[req.scalePermutationId] || 0)
-        : (exerciseMasteryBPMMap[req.practiceId] || 0);
-      return bpm >= req.requiredBPM;
-    });
+    const hasMastery = grade1.some(req =>
+      isRequirementMet(req, scaleMasteryBPMMap, exerciseMasteryBPMMap),
+    );
     if (hasMastery) earned.push('first_mastery');
 
     return earned;

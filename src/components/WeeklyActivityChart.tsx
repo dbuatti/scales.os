@@ -34,7 +34,7 @@ const WeeklyActivityChart = () => {
   }, [log]);
 
   return (
-    <Card className="surface">
+    <Card className="surface h-full">
       <CardHeader className="flex flex-row items-center gap-2.5 space-y-0 pb-3">
         <div className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
           <BarChart3 className="size-4" />
@@ -64,6 +64,7 @@ const WeeklyActivityChart = () => {
                 tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
               />
               <YAxis
+                allowDecimals={false}
                 axisLine={false}
                 tickLine={false}
                 tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
@@ -77,7 +78,7 @@ const WeeklyActivityChart = () => {
                   fontSize: '12px',
                   backdropFilter: 'blur(12px)'
                 }}
-                formatter={(value) => [`${value} min`, 'Volume']}
+                formatter={(value) => [`${value} min`, 'Practice']}
               />
               <Bar
                 dataKey="minutes"

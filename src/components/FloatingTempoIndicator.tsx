@@ -310,7 +310,7 @@ const FloatingTempoIndicator: React.FC<FloatingTempoIndicatorProps> = ({
         {expanded && (
           <>
             <div className="h-px bg-border/60" />
-            <Metronome showSettings={true} layout="vertical" />
+            <Metronome showSettings />
             <div className="h-px bg-border/60" />
             <Button
               variant="secondary"
@@ -318,7 +318,7 @@ const FloatingTempoIndicator: React.FC<FloatingTempoIndicatorProps> = ({
               onClick={onLog}
               className="h-10 w-full font-bold focus-scale"
             >
-              <Save className="h-3.5 w-3.5 mr-1.5" />
+              <Save className="h-3.5 w-3.5" />
               Log Snapshot
             </Button>
           </>

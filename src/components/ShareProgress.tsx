@@ -2,9 +2,10 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useScales } from '@/context/ScalesContext';
 import { Share2, CheckCircle } from 'lucide-react';
-import { showSuccess } from '@/utils/toast';
+import { showError, showSuccess } from '@/utils/toast';
 import { cn } from '@/lib/utils';
 import { getGradeRequirements } from '@/lib/scales';
+import { getRequirementBpm } from '@/lib/mastery';
 
 type ShareData = { title?: string; text?: string; url?: string };
 
@@ -29,9 +30,7 @@ const ShareProgress: React.FC<ShareProgressProps> = ({ className }) => {
     let topBpm = 0;
 
     allGrade10.forEach(req => {
-      const bpm = req.type === 'scale'
-        ? (scaleMasteryBPMMap[req.scalePermutationId] || 0)
-        : (exerciseMasteryBPMMap[req.practiceId] || 0);
+      const bpm = getRequirementBpm(req, scaleMasteryBPMMap, exerciseMasteryBPMMap);
       if (bpm >= req.requiredBPM) mastered++;
       if (bpm > topBpm) topBpm = bpm;
     });
@@ -52,14 +51,18 @@ const ShareProgress: React.FC<ShareProgressProps> = ({ className }) => {
           title: 'My Scales.os practice progress',
           text: `${shareText} ${APP_URL}`,
         });
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
         return;
-      } catch {
-        // fall through to clipboard
+      } catch (error) {
+        // Closing the share sheet is a choice, not a failure.
+        if (error instanceof DOMException && error.name === 'AbortError') return;
       }
     }
-    await navigator.clipboard.writeText(`${shareText} ${APP_URL}`);
+    try {
+      await navigator.clipboard.writeText(`${shareText} ${APP_URL}`);
+    } catch {
+      showError('Could not copy your progress.');
+      return;
+    }
     showSuccess('Progress copied to clipboard.');
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);

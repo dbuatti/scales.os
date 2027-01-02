@@ -142,7 +142,7 @@ const LandingPage: React.FC = () => {
               Your technique,
               <br />
               <em className="italic text-primary">measured</em>
-              <span className="text-accent">.</span>
+              <span className="text-highlight">.</span>
             </h1>
 
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground">
@@ -153,14 +153,14 @@ const LandingPage: React.FC = () => {
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
               <Button asChild size="lg" className="h-12 px-6 text-[15px] font-bold">
                 <Link to="/login" onClick={() => track('signup_click', { location: 'hero' })}>
-                  <Play className="mr-2 size-4 fill-current" aria-hidden="true" />
+                  <Play className="size-4 fill-current" aria-hidden="true" />
                   Start free
                 </Link>
               </Button>
               <Button asChild size="lg" variant="ghost" className="h-12 px-5 text-[15px] font-semibold">
                 <a href="#how">
                   See how it works
-                  <ArrowRight className="ml-2 size-4" aria-hidden="true" />
+                  <ArrowRight className="size-4" aria-hidden="true" />
                 </a>
               </Button>
             </div>
@@ -404,7 +404,7 @@ const LandingPage: React.FC = () => {
       <section className="border-y border-border/60 bg-card/30">
         <div className="mx-auto w-full max-w-4xl px-4 py-20 text-center sm:px-6 md:py-24">
           <Reveal>
-            <span aria-hidden="true" className="mx-auto mb-6 block h-px w-10 bg-accent/60" />
+            <span aria-hidden="true" className="mx-auto mb-6 block h-px w-10 bg-highlight/60" />
             <p className="font-display text-3xl italic leading-snug tracking-[-0.01em] sm:text-4xl">
               “Practice is a measurement problem.
               <br className="hidden sm:block" /> Scales.os makes it measurable.”
@@ -620,7 +620,7 @@ const LandingPage: React.FC = () => {
               <Button asChild size="lg" className="h-12 px-7 text-[15px] font-bold">
                 <Link to="/login" onClick={() => track('signup_click', { location: 'final_cta' })}>
                   Start free
-                  <ArrowRight className="ml-2 size-4" aria-hidden="true" />
+                  <ArrowRight className="size-4" aria-hidden="true" />
                 </Link>
               </Button>
               <Button asChild size="lg" variant="ghost" className="h-12 px-5 text-[15px] font-semibold">

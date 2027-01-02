@@ -77,7 +77,7 @@ const RepertoireStats = () => {
           </div>
 
           <div className="flex items-center gap-3 rounded-xl border border-border/50 bg-muted/20 p-3">
-            <div className="rounded-lg bg-accent/10 p-2 text-accent ring-1 ring-inset ring-accent/15">
+            <div className="rounded-lg bg-highlight/10 p-2 text-highlight ring-1 ring-inset ring-highlight/15">
               <Calendar className="size-4" />
             </div>
             <div className="min-w-0">

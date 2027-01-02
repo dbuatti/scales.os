@@ -1,4 +1,5 @@
-import { PracticeLogEntry } from '@/context/ScalesContext';
+import { formatScaleId } from '@/lib/mastery';
+import type { PracticeLogEntry } from '@/context/ScalesContext';
 
 export interface PracticePoint {
   name: string;
@@ -14,7 +15,7 @@ export const extractPracticePoints = (log: PracticeLogEntry[]): PracticePoint[] 
       let bpm: number | null = null;
 
       if (item.type === 'scale' && typeof item.practicedBPM === 'number') {
-        name = item.scaleId || 'Scale';
+        name = item.scaleId ? formatScaleId(item.scaleId) : 'Scale';
         bpm = item.practicedBPM;
       } else if (item.type === 'repertoire' && typeof item.repertoireBpmTarget === 'number') {
         name = item.repertoireName || 'Repertoire';

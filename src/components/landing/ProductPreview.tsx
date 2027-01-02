@@ -129,7 +129,7 @@ const ProductPreview: React.FC = () => {
                     x2={CHART.width}
                     y1={goalY}
                     y2={goalY}
-                    stroke="hsl(var(--accent))"
+                    stroke="hsl(var(--highlight))"
                     strokeOpacity="0.45"
                     strokeWidth="1"
                     strokeDasharray="4 5"

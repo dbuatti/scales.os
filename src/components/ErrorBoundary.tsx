@@ -47,7 +47,7 @@ class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundarySta
               </div>
               <div className="flex flex-wrap items-center justify-center gap-2">
                 <Button onClick={this.handleReset} className="font-bold focus-scale">
-                  <RotateCcw className="mr-2 h-4 w-4" />
+                  <RotateCcw className="h-4 w-4" />
                   Try again
                 </Button>
                 <Button
